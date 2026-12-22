@@ -1,4 +1,4 @@
-const BUILD_REVISION = "20261221-locale-v1";
+const BUILD_REVISION = "20261221-ch2-fill-v1";
 const LEARNING_VIEWS = ["cover", "lesson", "lab", "questions", "practice", "assessment"];
 const competencyModel = window.UroDynamicCompetencyModel;
 const assessmentEngine = window.UroDynamicAssessmentEngine;
@@ -1334,8 +1334,13 @@ function renderProgramSwitchDemo(demo) {
       <div class="program-arrow"><span></span></div>
       <div class="urinary-program">
         <div class="program-detrusor"><span>Detrusor</span><strong>${program.detrusor}</strong></div>
-        <div class="program-bladder"><span>${program.system}</span></div>
-        <div class="program-outlet"><i></i><span>${t("Salida", "Outlet")} ${program.outlet}</span></div>
+        <figure class="program-bladder-figure">
+          <img src="images/labs/${programKey === "storage" ? "bladder-storage" : "bladder-voiding"}.jpg?v=${BUILD_REVISION}" alt="${programKey === "storage"
+            ? t("Vejiga en almacenamiento: pared relajada, salida cerrada y baja presión", "Bladder during storage: relaxed wall, closed outlet, and low pressure")
+            : t("Vejiga en vaciado: pared contraída, salida abierta y flujo", "Bladder during voiding: contracted wall, open outlet, and flow")}">
+          <figcaption>${program.system}</figcaption>
+        </figure>
+        <div class="program-outlet"><span>${t("Salida", "Outlet")} ${program.outlet}</span></div>
       </div>
     </div>
     <div class="demo-reading program-reading">
@@ -1396,45 +1401,50 @@ function renderAccommodationDemo(demo) {
   const stage = accommodationStages[stageKey];
   const physiologyOnly = state.chapter === "physiology";
 
+  const fillImages = {
+    initial: "bladder-fill-initial",
+    progressive: "bladder-fill-progressive",
+    high: "bladder-fill-advanced"
+  };
+  const fillProgress = { initial: 0.28, progressive: 0.62, high: 0.92 }[stageKey] || 0.62;
+
+  const accommodationTrace = (mode) => {
+    const altered = mode === "altered";
+    const volumeEnd = altered ? 112 - fillProgress * 36 : 112 - fillProgress * 78;
+    const pressureEnd = altered ? 78 - fillProgress * 48 : 78 - fillProgress * 12;
+    const volumePath = `M28 112 L${(28 + fillProgress * 250).toFixed(1)} ${volumeEnd.toFixed(1)}`;
+    const pressurePath = `M28 78 L${(28 + fillProgress * 250).toFixed(1)} ${pressureEnd.toFixed(1)}`;
+    return `
+      <svg class="accommodation-trace ${mode}" viewBox="0 0 300 150" role="img" aria-label="${altered
+        ? t("Trazado cualitativo: el volumen aumenta poco y la presión detrusoriana sube", "Qualitative tracing: volume rises little and detrusor pressure increases")
+        : t("Trazado cualitativo: el volumen aumenta y la presión detrusoriana permanece baja", "Qualitative tracing: volume rises and detrusor pressure stays low")}">
+        <line class="trace-axis" x1="28" y1="18" x2="28" y2="122" />
+        <line class="trace-axis" x1="28" y1="122" x2="286" y2="122" />
+        <path class="trace-volume" d="${volumePath}" />
+        <path class="trace-pressure" d="${pressurePath}" />
+        <text class="trace-volume-label" x="36" y="16">${t("Volumen", "Volume")}</text>
+        <text class="trace-pressure-label" x="108" y="16">${t("Pdet", "Pdet")}</text>
+        <text x="214" y="140">${t("Llenado", "Filling")}</text>
+      </svg>
+    `;
+  };
+
   const tractFigure = (mode) => {
     const altered = mode === "altered";
-    const bladderScale = altered ? stage.alteredScale : stage.normalScale;
-    const ureterWidth = altered ? stage.ureterWidth : 4;
-    const pelvisScale = altered ? stage.pelvisScale : 1;
     const pressure = altered ? stage.alteredPressure : stage.normalPressure;
-    const gaugeLevel = altered
-      ? ({ initial: 22, progressive: 58, high: 86 }[stageKey] || 22)
-      : ({ initial: 18, progressive: 23, high: 28 }[stageKey] || 18);
     const upperTract = altered ? stage.upperTract : t("preservada en el esquema", "preserved in the diagram");
+    const imageName = fillImages[stageKey] || fillImages.progressive;
 
     return `
       <div class="tract-visual-shell ${mode}" data-stage="${stageKey}">
-        <svg class="urinary-tract-figure ${mode}" viewBox="0 0 260 300" role="img" aria-label="${altered
-          ? t("Vejiga con acomodación alterada y representación del riesgo para la vía urinaria superior", "Bladder with impaired accommodation and a depiction of upper urinary tract risk")
-          : t("Vejiga con acomodación conservada y vía urinaria superior preservada", "Bladder with preserved accommodation and a preserved upper urinary tract")}">
-          <g class="kidneys">
-            <path d="M44 50 C26 62 28 98 49 108 C64 115 77 101 75 82 C73 62 60 45 44 50 Z" />
-            <path d="M216 50 C234 62 232 98 211 108 C196 115 183 101 185 82 C187 62 200 45 216 50 Z" />
-          </g>
-          <g class="renal-pelvis">
-            <ellipse cx="64" cy="84" rx="${(10 * pelvisScale).toFixed(1)}" ry="${(14 * pelvisScale).toFixed(1)}" />
-            <ellipse cx="196" cy="84" rx="${(10 * pelvisScale).toFixed(1)}" ry="${(14 * pelvisScale).toFixed(1)}" />
-          </g>
-          <g class="ureters" style="--ureter-width:${ureterWidth}px;">
-            <path d="M64 97 C72 130 88 156 104 204" />
-            <path d="M196 97 C188 130 172 156 156 204" />
-          </g>
-          <g class="bladder-group" transform="translate(130 230) scale(${bladderScale}) translate(-130 -230)">
-            <path class="bladder-shape" d="M82 196 C69 221 72 259 95 276 C113 290 147 290 165 276 C188 259 191 221 178 196 C166 173 151 164 130 164 C109 164 94 173 82 196 Z" />
-            <path class="bladder-highlight" d="M99 202 C112 184 147 181 164 207" />
-          </g>
-          ${altered && stageKey !== "initial" ? '<path class="pressure-arrows" d="M110 188 L91 161 M150 188 L169 161 M130 179 L130 145" />' : ""}
-        </svg>
-        <div class="qualitative-gauge" style="--gauge-level:${gaugeLevel}%;" aria-label="${t("Presión de almacenamiento cualitativa", "Qualitative storage pressure")}: ${pressure}">
-          <span>${t("Presión", "Pressure")}</span>
-          <div aria-hidden="true"><i></i></div>
-          <strong>${pressure}</strong>
-          <small>${t("escala cualitativa", "qualitative scale")}</small>
+        <figure class="bladder-fill-figure ${mode}">
+          <img src="images/labs/${imageName}.jpg?v=${BUILD_REVISION}" alt="${altered
+            ? t("Vejiga durante el llenado, con acomodación alterada", "Bladder during filling, with impaired accommodation")
+            : t("Vejiga que se distiende mientras recibe volumen", "Bladder distending as it receives volume")}">
+        </figure>
+        <div class="accommodation-trace-panel">
+          ${accommodationTrace(mode)}
+          <p>${t("Presión", "Pressure")}: <strong>${pressure}</strong></p>
         </div>
       </div>
       <div class="tract-readout">
@@ -2664,6 +2674,10 @@ function isReportedSensationCase(scenario = activePracticeCase()) {
   return scenario?.traceChallenge === false && Boolean(scenario?.sensationReport);
 }
 
+function practiceCaseShowsTrace(scenario = activePracticeCase()) {
+  return scenario?.showTrace !== false;
+}
+
 function makeData() {
   const scenario = activePracticeCase();
   const pattern = scenario.pattern;
@@ -2672,7 +2686,6 @@ function makeData() {
   for (let i = 0; i <= 150; i += 1) {
     const t = i / 150;
     const x = 78 + t * 900;
-    const fillTrend = t * profile.fillSlope;
     const pressureAmplitude = profile.pressureAmplitude || 0;
     const flowAmplitude = profile.flowAmplitude || 0;
     const event = eventPulse(t, profile.start, profile.end, pressureAmplitude);
@@ -2754,12 +2767,14 @@ function makeData() {
     const voidingVolumeChange = isVoidingPattern(pattern) && pattern !== "inhibitedVoiding" && t > flowStart
       ? (t - flowStart) * volumeDrop
       : 0;
+    // Normal filling: large volume gain, small concordant rise of Pves and Pdet, Pabd stable.
+    const fillingPressure = t * Math.max(3, Math.round((profile.fillSlope || 12) * 0.35));
 
     points.push({
       x,
-      pves: 214 - fillTrend - cough - flatPabdCough - abdominal - voiding - outletResistance - weakDetrusor - abdominalVoiding - coordinationDetrusor - coordinationAbdominal - signalDrift + signalDrop - baselineShift - hydrostaticShift - zeroError - bubbleSource - detrusorStorage - lowCompliance - leakAbdominal,
+      pves: 214 - fillingPressure - cough - flatPabdCough - abdominal - voiding - outletResistance - weakDetrusor - abdominalVoiding - coordinationDetrusor - coordinationAbdominal - signalDrift + signalDrop - baselineShift - hydrostaticShift - zeroError - bubbleSource - detrusorStorage - lowCompliance - leakAbdominal,
       pabd: 270 - cough - abdominal - abdominalVoiding - coordinationAbdominal - hydrostaticShift - bubbleDamped - leakAbdominal,
-      pdet: 330 - flatPabdCough - voiding - outletResistance - weakDetrusor - coordinationDetrusor - baselineShift - zeroError - (bubbleSource - bubbleDamped) - detrusorStorage - lowCompliance - (pattern === "signal" ? signalDrift * 0.55 - signalDrop : 0),
+      pdet: 330 - fillingPressure - flatPabdCough - voiding - outletResistance - weakDetrusor - coordinationDetrusor - baselineShift - zeroError - (bubbleSource - bubbleDamped) - detrusorStorage - lowCompliance - (pattern === "signal" ? signalDrift * 0.55 - signalDrop : 0),
       flow: 398 - flowRise - coordinationFlow - leakFlow,
       volume: 426 - t * 78 + voidingVolumeChange,
       emg: 430 - coordinationEmg
@@ -3139,7 +3154,7 @@ function renderTrace() {
 
 function renderTraceChallenge() {
   const scenario = activePracticeCase();
-  const challengeEnabled = state.chapter !== "physiology" && !isReportedSensationCase(scenario);
+  const challengeEnabled = practiceCaseShowsTrace(scenario) && scenario.traceChallenge !== false && state.chapter !== "physiology" && !isReportedSensationCase(scenario);
   els.traceChallenge.hidden = !challengeEnabled;
   if (!challengeEnabled) {
     if (traceChallengeIsCurrent()) resetTraceChallengeState();
@@ -3259,6 +3274,7 @@ function renderChapter() {
   els.nextScreen.disabled = state.screen === total - 1;
   els.openLab.hidden = state.screen !== total - 1;
   document.querySelector(".practice-view")?.classList.remove("concept-first");
+  document.querySelector(".practice-view")?.classList.toggle("case-without-trace", !practiceCaseShowsTrace());
   const practiceTabSummary = document.querySelector('[data-view="practice"] small');
   if (practiceTabSummary) practiceTabSummary.textContent = conceptFirst ? t("Aplicarlo a un caso", "Apply it to a case") : t("Aplicarlo al trazado", "Apply it to the tracing");
   els.openPractice.innerHTML = conceptFirst
