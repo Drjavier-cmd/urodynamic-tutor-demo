@@ -30,6 +30,8 @@ const chapterPracticeCases = {
     {
       ...scenarios.storage,
       id: "thinkingLimit",
+      showTrace: false,
+      traceChallenge: false,
       tabLabel: "Not reproduced",
       pattern: "storage",
       focus: "limit",
@@ -53,6 +55,8 @@ const chapterPracticeCases = {
     {
       ...scenarios.inhibitedVoiding,
       id: "thinkingRepresentativeness",
+      showTrace: false,
+      traceChallenge: false,
       tabLabel: "Unusual void",
       pattern: "inhibitedVoiding",
       focus: "limit",
@@ -76,6 +80,8 @@ const chapterPracticeCases = {
     {
       ...scenarios.signal,
       id: "thinkingQuality",
+      showTrace: false,
+      traceChallenge: false,
       tabLabel: "Clinical usefulness",
       pattern: "storage",
       focus: "question",

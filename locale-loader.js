@@ -1,5 +1,5 @@
 (function loadUrodynamicLocaleBundles() {
-  const revision = "20261221-locale-v1";
+  const revision = "20261221-ch2-fill-v1";
   const english = window.UroDynamicLang === "en";
   const files = english
     ? [
