@@ -1,0 +1,208 @@
+/* UroDynaMic Tutor — tokens v0.1. Decisión 2026-12-08: logo ruta C «U-trazo»; primario teal #0B5F73; canales Pves rojo, Pabd azul, Pdet verde. Diseño Uro.
+   Identidad propia: NO reutilizar en "Urodinamia asistida" (curso TENS).
+   Fuentes (OFL 1.1, uso comercial permitido): Figtree, Atkinson Hyperlegible Next, IBM Plex Mono.
+   Contrastes verificados con script (WCAG 2.x): todo texto >= 4.5:1; UI/trazos >= 3:1.
+   Uso: <html data-theme="light|dark"> (sin atributo: sigue prefers-color-scheme). */
+
+:root {
+  /* Tipografía */
+  --font-heading: "Figtree", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600; --weight-bold: 700;
+
+  /* Escala (móvil primero; desde 768px sube vía clamp) */
+  --text-display: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);   /* 28 → 40 px */
+  --lh-display: 1.15;
+  --text-h2: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);       /* 22 → 28 px */
+  --lh-h2: 1.25;
+  --text-h3: clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem);     /* 18 → 20 px */
+  --lh-h3: 1.3;
+  --text-body: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);      /* 16 → 17 px */
+  --lh-body: 1.6;
+  --text-small: 0.875rem;  --lh-small: 1.45;                  /* 14 px */
+  --text-caption: 0.75rem; --lh-caption: 1.4;                 /* 12 px (mínimo) */
+  --text-data: 0.9375rem;  --lh-data: 1.4;                    /* 15 px mono, tabular-nums */
+
+  /* Espaciado (base 4 px) */
+  --space-0: 0; --space-0-5: 2px; --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
+
+  /* Radios */
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px; --radius-xl: 24px; --radius-full: 9999px;
+
+  /* Interacción */
+  --touch-target: 44px;           /* mínimo; botones principales 48px */
+  --focus-width: 3px; --focus-offset: 2px;
+  --motion-fast: 120ms; --motion-base: 200ms; --motion-ease: cubic-bezier(.2,.0,.0,1);
+
+  /* Breakpoints (referencia; CSS no admite var() en @media) */
+  --bp-sm: 480px; --bp-md: 768px; --bp-lg: 1100px;
+  --color-bg: #F5F9FA;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #E9F1F3;
+  --color-border: #C5D6DA;
+  --color-border-strong: #6F868D;
+  --color-text: #10242A;
+  --color-text-muted: #44595F;
+  --color-primary: #0B5F73;
+  --color-primary-hover: #084B5C;
+  --color-primary-pressed: #063B49;
+  --color-primary-subtle: #DCEEF2;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #3F4DA0;
+  --color-secondary-subtle: #E4E7F7;
+  --color-accent: #F2B233;
+  --color-on-accent: #10242A;
+  --color-accent-text: #7A4A00;
+  --color-accent-subtle: #FFF1CF;
+  --color-success: #17693F;
+  --color-success-subtle: #E3F4EA;
+  --color-warning: #7A4A00;
+  --color-warning-subtle: #FFF1CF;
+  --color-error: #B3261E;
+  --color-error-subtle: #FDE8E6;
+  --color-info: #1D54A0;
+  --color-info-subtle: #E3EEFB;
+  --color-focus: #1F4FD8;
+  --color-disabled-bg: #E3EAEC;
+  --color-disabled-text: #4F6268;
+  --trace-pves: #D7191C;
+  --trace-pabd: #0072B2;
+  --trace-pdet: #1E9E6A;
+  --trace-qura: #A0348F;
+  --trace-vinf: #7D8C91;
+  --trace-emg: #1B2428;
+  --shadow-sm: 0 1px 2px rgba(16,36,42,.08);
+  --shadow-md: 0 4px 12px rgba(16,36,42,.10);
+  --shadow-lg: 0 12px 32px rgba(16,36,42,.14);
+  --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 calc(2px + var(--focus-width)) var(--color-focus);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --color-bg: #0A171B;
+  --color-surface: #0F2228;
+  --color-surface-alt: #17323A;
+  --color-border: #2C4750;
+  --color-border-strong: #7FA0A8;
+  --color-text: #E8F2F4;
+  --color-text-muted: #A8C0C6;
+  --color-primary: #5CC4DB;
+  --color-primary-hover: #7AD3E6;
+  --color-primary-pressed: #9CE0EF;
+  --color-primary-subtle: #123A45;
+  --color-on-primary: #06212A;
+  --color-secondary: #B3BCFF;
+  --color-secondary-subtle: #232B5C;
+  --color-accent: #F2B233;
+  --color-on-accent: #10242A;
+  --color-accent-text: #F5C766;
+  --color-accent-subtle: #3A2C0C;
+  --color-success: #6FDBA3;
+  --color-success-subtle: #123226;
+  --color-warning: #F5C766;
+  --color-warning-subtle: #3A2C0C;
+  --color-error: #FF9A91;
+  --color-error-subtle: #3E1714;
+  --color-info: #9CC4FF;
+  --color-info-subtle: #142A4A;
+  --color-focus: #9CC4FF;
+  --color-disabled-bg: #1A2D33;
+  --color-disabled-text: #8AA2A8;
+  --trace-pves: #FF5252;
+  --trace-pabd: #56B4E9;
+  --trace-pdet: #3DD598;
+  --trace-qura: #E58CC0;
+  --trace-vinf: #6F858C;
+  --trace-emg: #E8F2F4;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.40);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.45);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #0A171B;
+    --color-surface: #0F2228;
+    --color-surface-alt: #17323A;
+    --color-border: #2C4750;
+    --color-border-strong: #7FA0A8;
+    --color-text: #E8F2F4;
+    --color-text-muted: #A8C0C6;
+    --color-primary: #5CC4DB;
+    --color-primary-hover: #7AD3E6;
+    --color-primary-pressed: #9CE0EF;
+    --color-primary-subtle: #123A45;
+    --color-on-primary: #06212A;
+    --color-secondary: #B3BCFF;
+    --color-secondary-subtle: #232B5C;
+    --color-accent: #F2B233;
+    --color-on-accent: #10242A;
+    --color-accent-text: #F5C766;
+    --color-accent-subtle: #3A2C0C;
+    --color-success: #6FDBA3;
+    --color-success-subtle: #123226;
+    --color-warning: #F5C766;
+    --color-warning-subtle: #3A2C0C;
+    --color-error: #FF9A91;
+    --color-error-subtle: #3E1714;
+    --color-info: #9CC4FF;
+    --color-info-subtle: #142A4A;
+    --color-focus: #9CC4FF;
+    --color-disabled-bg: #1A2D33;
+    --color-disabled-text: #8AA2A8;
+    --trace-pves: #FF5252;
+    --trace-pabd: #56B4E9;
+    --trace-pdet: #3DD598;
+    --trace-qura: #E58CC0;
+    --trace-vinf: #6F858C;
+    --trace-emg: #E8F2F4;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.40);
+    --shadow-md: 0 4px 12px rgba(0,0,0,.45);
+    --shadow-lg: 0 12px 32px rgba(0,0,0,.55);
+    color-scheme: dark;
+  }
+}
+
+/* Estados de componentes (botón primario) */
+:root, [data-theme="dark"] {
+  --btn-primary-bg: var(--color-primary);
+  --btn-primary-bg-hover: var(--color-primary-hover);
+  --btn-primary-bg-pressed: var(--color-primary-pressed);
+  --btn-primary-fg: var(--color-on-primary);
+  --btn-bg-disabled: var(--color-disabled-bg);
+  --btn-fg-disabled: var(--color-disabled-text);
+  --btn-min-height: 48px;
+  --btn-radius: var(--radius-md);
+}
+/* Patrón de foco: :focus-visible { outline: none; box-shadow: var(--focus-ring); }
+   (en modo contraste forzado agregar: outline: 3px solid CanvasText) */
+
+/* Alias de compatibilidad con styles.css actual del repo (:root: --bg, --ink, --muted, --surface, --line, --teal…).
+   Permiten migrar sin reescribir de una vez. Quitar cuando el repo use solo --color-*. */
+:root, [data-theme="dark"] {
+  --bg: var(--color-bg);
+  --ink: var(--color-text);
+  --muted: var(--color-text-muted);
+  --surface: var(--color-surface);
+  --line: var(--color-border);
+  --teal: var(--color-primary);
+  --cyan: var(--trace-pabd);
+  --blue: var(--color-info);
+  --amber: var(--color-warning);
+  --rose: var(--color-error);
+  --green: var(--color-success);
+  --shadow: var(--shadow-lg);
+}
+
+/* Estilo de trazo por canal (SVG stroke-width / stroke-dasharray) — refuerza el color */
+:root {
+  --trace-pves-width: 1.8; --trace-pves-dash: none;
+  --trace-pabd-width: 1.6; --trace-pabd-dash: 5 3;
+  --trace-pdet-width: 2.4; --trace-pdet-dash: none;
+  --trace-qura-width: 1.8; --trace-qura-dash: 8 3 2 3;
+  --trace-vinf-width: 1.6; --trace-vinf-dash: 2 3;
+  --trace-emg-width: 0.9;  --trace-emg-dash: none;
+}

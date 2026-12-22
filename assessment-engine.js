@@ -58,7 +58,7 @@
     const report = source.report && typeof source.report === "object" ? source.report : {};
 
     return {
-      section: ["overview", "pretest", "posttest", "capstone", "report", "governance", "instructor"].includes(source.section)
+      section: ["overview", "pretest", "posttest", "capstone", "report", "instructor"].includes(source.section)
         ? source.section
         : defaults.section,
       pretest: normalizeExamState(source.pretest),
@@ -163,23 +163,27 @@
     };
   }
 
+  function t(es, en) {
+    return typeof window.UroT === "function" ? window.UroT(es, en) : es;
+  }
+
   function masteryLevel(percent, attempted) {
-    if (!attempted) return { id: "none", label: "Sin evidencia" };
-    if (percent < 60) return { id: "initial", label: "Inicial" };
-    if (percent < 80 || attempted < 2) return { id: "developing", label: "En desarrollo" };
-    return { id: "mastery", label: "Dominio" };
+    if (!attempted) return { id: "none", label: t("Sin evidencia", "No evidence") };
+    if (percent < 60) return { id: "initial", label: t("Inicial", "Initial") };
+    if (percent < 80 || attempted < 2) return { id: "developing", label: t("En desarrollo", "Developing") };
+    return { id: "mastery", label: t("Dominio", "Mastery") };
   }
 
   function globalMasteryLevel(percent, accuracyPercent, competencies, minimumEvidence) {
     const attempted = competencies.reduce((sum, competency) => sum + competency.attempted, 0);
-    if (!attempted) return { id: "none", label: "Sin evidencia" };
-    if (accuracyPercent < 60) return { id: "initial", label: "Inicial" };
+    if (!attempted) return { id: "none", label: t("Sin evidencia", "No evidence") };
+    if (accuracyPercent < 60) return { id: "initial", label: t("Inicial", "Initial") };
 
     const hasRequiredCoverage = competencies.every(
       (competency) => competency.attempted >= minimumEvidence
     );
-    if (percent < 80 || !hasRequiredCoverage) return { id: "developing", label: "En desarrollo" };
-    return { id: "mastery", label: "Dominio" };
+    if (percent < 80 || !hasRequiredCoverage) return { id: "developing", label: t("En desarrollo", "Developing") };
+    return { id: "mastery", label: t("Dominio", "Mastery") };
   }
 
   function calculateMastery(model, assessmentState, courseContext) {
@@ -212,7 +216,9 @@
       if (answer) addEvidence(practiceCase.focus || "inference", Boolean(answer[1]));
     }
 
-    for (const result of Object.values(courseContext.traceChallengeResults || {})) {
+    for (const [caseId, result] of Object.entries(courseContext.traceChallengeResults || {})) {
+      const practiceCase = courseContext.practiceCaseMap?.[caseId];
+      if (practiceCase?.traceChallenge === false) continue;
       if (result && typeof result.correct === "boolean") addEvidence("event", result.correct);
     }
 

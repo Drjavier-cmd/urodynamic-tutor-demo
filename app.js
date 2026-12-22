@@ -1,4 +1,4 @@
-const BUILD_REVISION = "20260815-pilot-flow-v1";
+const BUILD_REVISION = "20261221-locale-v1";
 const LEARNING_VIEWS = ["cover", "lesson", "lab", "questions", "practice", "assessment"];
 const competencyModel = window.UroDynamicCompetencyModel;
 const assessmentEngine = window.UroDynamicAssessmentEngine;
@@ -16,6 +16,13 @@ const {
 } = window.UroDynamicPracticeData || {};
 const { interactiveDemos, chapterLabDemos } = window.UroDynamicLabData || {};
 const { chapterChallenges, challengeAnswerOffsets } = window.UroDynamicChallengeData || {};
+const t = (...args) => window.UroT(...args);
+function chromeOr(key, fallback) {
+  if (window.UroDynamicLang === "en" && window.UroDynamicChromeEN && window.UroDynamicChromeEN[key]) {
+    return window.UroDynamicChromeEN[key];
+  }
+  return fallback;
+}
 
 if (
   !chapters
@@ -62,7 +69,7 @@ window.__urodynamicTutorDiagnostics = {
     capstoneAssessment: true,
     reasonedReportBuilder: true,
     adaptiveFeedback: true,
-    scientificGovernance: true,
+    scientificGovernance: false,
     accessibleTraceTable: true,
     signalFocusMode: true,
     artifactSideBySideComparison: true,
@@ -95,7 +102,7 @@ window.__urodynamicTutorDiagnostics = {
   )
 };
 
-const readingRoutine = [
+const readingRoutine = chromeOr("readingRoutine", [
   {
     id: "question",
     label: "Pregunta",
@@ -136,7 +143,7 @@ const readingRoutine = [
     label: "Respuesta",
     text: "Vuelve a la pregunta y formula una respuesta funcional, útil y proporcional."
   }
-];
+]);
 
 function routineStepMeta(stepId) {
   const index = readingRoutine.findIndex((step) => step.id === stepId);
@@ -155,7 +162,7 @@ function reasoningStepBadgeClass(answered, correct) {
 function reasoningStepBadgeContent(stepId) {
   const step = routineStepMeta(stepId);
   return `
-    <span>Paso evaluado</span>
+    <span>${t("Paso evaluado", "Assessed step")}</span>
     <strong>${String(step.number).padStart(2, "0")} · ${escapeHtml(step.label)}</strong>
     <small>${escapeHtml(step.text)}</small>
   `;
@@ -196,6 +203,7 @@ const defaultState = {
     pabd: true,
     pdet: true,
     flow: true,
+    volume: true,
     emg: true,
     events: true
   },
@@ -332,6 +340,9 @@ const els = {
   traceTextSummary: document.getElementById("traceTextSummary"),
   traceDataTable: document.getElementById("traceDataTable"),
   emgLayerControl: document.getElementById("emgLayerControl"),
+  volumeLayerControl: document.getElementById("volumeLayerControl"),
+  traceEventCaption: document.getElementById("traceEventCaption"),
+  traceYLabels: document.getElementById("traceYLabels"),
   traceFocusControls: document.getElementById("traceFocusControls"),
   traceChallenge: document.getElementById("traceChallenge"),
   traceChallengePrompt: document.getElementById("traceChallengePrompt"),
@@ -445,14 +456,30 @@ function loadState() {
   }
 }
 
+function screenParamFromUrl(params) {
+  if (!params.has("screen")) return null;
+  const raw = params.get("screen");
+  if (raw === null || String(raw).trim() === "") return null;
+  const screen = Number(raw);
+  // Number(null) is 0, so a missing param must never reach this check.
+  return Number.isInteger(screen) ? screen : null;
+}
+
 function applyUrlState(baseState) {
   const params = new URLSearchParams(window.location.search);
   const chapter = params.get("chapter");
   const scenario = params.get("scenario");
   const view = params.get("view");
-  const screen = Number(params.get("screen"));
+  const screen = screenParamFromUrl(params);
+  const hasChapter = Boolean(chapter && chapters[chapter]);
+  const hasView = LEARNING_VIEWS.includes(view);
+  const hasScenario = Boolean(scenario);
 
-  if (chapter && chapters[chapter]) {
+  if (!hasChapter && !hasScenario && screen === null && !hasView) {
+    return baseState;
+  }
+
+  if (hasChapter) {
     baseState.chapter = chapter;
     baseState.screen = 0;
     baseState.scenario = chapterScenarioDefaults[chapter];
@@ -460,7 +487,7 @@ function applyUrlState(baseState) {
     baseState.resumeView = "lesson";
   }
 
-  if (Number.isInteger(screen)) {
+  if (screen !== null) {
     baseState.screen = clamp(screen - 1, 0, chapters[baseState.chapter].screens.length - 1);
   }
 
@@ -468,11 +495,9 @@ function applyUrlState(baseState) {
     baseState.scenario = scenario;
   }
 
-  if (LEARNING_VIEWS.includes(view)) {
+  if (hasView) {
     baseState.view = view;
     if (view !== "cover") baseState.resumeView = view;
-  } else if (!chapter && !scenario && !params.has("screen")) {
-    baseState.view = "cover";
   }
 
   return baseState;
@@ -510,9 +535,9 @@ function applyTheme() {
   const dark = state.theme === "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   els.themeToggle.setAttribute("aria-pressed", String(dark));
-  els.themeToggle.title = dark ? "Activar modo claro" : "Activar modo oscuro";
+  els.themeToggle.title = dark ? t("Activar modo claro", "Switch to light mode") : t("Activar modo oscuro", "Switch to dark mode");
   els.themeIcon.textContent = dark ? "☀" : "☾";
-  els.themeLabel.textContent = dark ? "Activar modo claro" : "Activar modo oscuro";
+  els.themeLabel.textContent = dark ? t("Activar modo claro", "Switch to light mode") : t("Activar modo oscuro", "Switch to dark mode");
 }
 
 function resetTraceChallengeState(active = false) {
@@ -530,19 +555,19 @@ function traceChallengeIsCurrent() {
 }
 
 function pressureLabel(value) {
-  if (value < 36) return "baja";
-  if (value < 66) return "intermedia";
-  return "alta";
+  if (value < 36) return t("baja", "low");
+  if (value < 66) return t("intermedia", "intermediate");
+  return t("alta", "high");
 }
 
 function controlMarkup(id, label) {
   const value = state.demoControls[id];
   const qualitativeValue = id === "outletDiameter"
-    ? (value < 34 ? "estrecho" : value < 67 ? "intermedio" : "amplio")
+    ? (value < 34 ? t("estrecho", "narrow") : value < 67 ? t("intermedio", "intermediate") : t("amplio", "wide"))
     : id === "outletCompression"
-      ? (value < 34 ? "mínima" : value < 67 ? "moderada" : "marcada")
+      ? (value < 34 ? t("mínima", "minimal") : value < 67 ? t("moderada", "moderate") : t("marcada", "marked"))
       : id === "outletStiffness"
-        ? (value < 34 ? "flexible" : value < 67 ? "intermedia" : "rígida")
+        ? (value < 34 ? t("flexible", "flexible") : value < 67 ? t("intermedia", "intermediate") : t("rígida", "rigid"))
         : String(value);
   return `
     <label class="demo-control">
@@ -580,22 +605,22 @@ function demoMissionMarkup(demo, demoId) {
   if (!demo.question || !demo.action || !demo.observe) return "";
   const canReset = Boolean(demoControlKeys[demoId]?.length);
   return `
-    <section class="demo-mission" aria-label="Misión del laboratorio">
+    <section class="demo-mission" aria-label="${t("Misión del laboratorio", "Lab mission")}">
       <div class="demo-mission-question">
-        <span>Pregunta de trabajo</span>
+        <span>${t("Pregunta de trabajo", "Working question")}</span>
         <strong>${escapeHtml(demo.question)}</strong>
       </div>
       <ol class="demo-mission-steps">
-        <li><span>1</span><div><b>Manipula</b><p>${escapeHtml(demo.action)}</p></div></li>
-        <li><span>2</span><div><b>Observa</b><p>${escapeHtml(demo.observe)}</p></div></li>
-        <li><span>3</span><div><b>Explica</b><p>Formula una conclusión proporcional y declara su límite.</p></div></li>
+        <li><span>1</span><div><b>${t("Manipula", "Manipulate")}</b><p>${escapeHtml(demo.action)}</p></div></li>
+        <li><span>2</span><div><b>${t("Observa", "Observe")}</b><p>${escapeHtml(demo.observe)}</p></div></li>
+        <li><span>3</span><div><b>${t("Explica", "Explain")}</b><p>${t("Formula una conclusión proporcional y declara su límite.", "Formulate a proportionate conclusion and state its limit.")}</p></div></li>
       </ol>
-      ${canReset ? `<button type="button" class="demo-reset" data-reset-demo="${demoId}" title="Restablecer este laboratorio"><span aria-hidden="true">↺</span> Reiniciar</button>` : ""}
+      ${canReset ? `<button type="button" class="demo-reset" data-reset-demo="${demoId}" title="${t("Restablecer este laboratorio", "Reset this lab")}"><span aria-hidden="true">↺</span> ${t("Reiniciar", "Reset")}</button>` : ""}
     </section>
   `;
 }
 
-const resistancePresets = {
+const resistancePresets = chromeOr("resistancePresets", {
   open: {
     label: "Salida abierta",
     values: { outletDiameter: 78, outletCompression: 8, outletStiffness: 14 },
@@ -626,9 +651,9 @@ const resistancePresets = {
     title: "Patrón manual.",
     text: "Moviste los controles libremente. Interpreta el resultado como tendencia docente, no como medición clínica."
   }
-};
+});
 
-const pressureFlowPatterns = {
+const pressureFlowPatterns = chromeOr("pressureFlowPatterns", {
   efficient: {
     label: "Eficiente",
     headline: "Pdet baja o moderada + flujo adecuado",
@@ -694,9 +719,9 @@ const pressureFlowPatterns = {
     pabd: "M90 112 L610 112",
     flow: "M90 178 L610 178"
   }
-};
+});
 
-const storagePatterns = {
+const storagePatterns = chromeOr("storagePatterns", {
   normal: {
     label: "Coordinado",
     headline: "Volumen progresivo con Pdet baja, sin fuga",
@@ -784,9 +809,9 @@ const storagePatterns = {
     pdet: "M105 174 L220 174 C315 174 425 157 540 136 L680 135",
     volume: "M105 252 L680 214"
   }
-};
+});
 
-const coordinationPatterns = {
+const coordinationPatterns = chromeOr("coordinationPatterns", {
   coordinated: {
     label: "Coordinado",
     headline: "Pdet útil + salida relajada + flujo continuo",
@@ -857,9 +882,9 @@ const coordinationPatterns = {
     flow: "M100 184 L225 184 Q248 151 271 184 Q294 151 317 184 Q340 151 363 184 Q386 151 409 184 Q432 151 455 184 L665 184",
     emg: "M100 246 L220 246 Q243 222 266 246 Q289 222 312 246 Q335 222 358 246 Q381 222 404 246 Q427 222 450 246 L665 246"
   }
-};
+});
 
-const neuroLesionPatterns = {
+const neuroLesionPatterns = chromeOr("neuroLesionPatterns", {
   suprapontine: {
     label: "Suprapontina",
     active: ["brain"],
@@ -905,9 +930,9 @@ const neuroLesionPatterns = {
     priority: "Describir cada fase sin forzar una etiqueta única.",
     caveat: "Esclerosis múltiple, cono medular, diabetes y otras enfermedades pueden variar con el tiempo."
   }
-};
+});
 
-const clinicalReasoningStages = {
+const clinicalReasoningStages = chromeOr("clinicalReasoningStages", {
   question: {
     label: "Pregunta",
     title: "¿Qué queremos observar?",
@@ -972,9 +997,9 @@ const clinicalReasoningStages = {
     result: "Durante el estudio se reprodujo la pérdida referida al toser, bajo las condiciones registradas.",
     boundary: "El mecanismo y la integración clínica requieren los pasos que se enseñarán después."
   }
-};
+});
 
-const functionalPrograms = {
+const functionalPrograms = chromeOr("functionalPrograms", {
   storage: {
     label: "Almacenamiento",
     system: "Reservorio",
@@ -991,9 +1016,9 @@ const functionalPrograms = {
     goal: "Generar flujo mediante contracción y apertura coordinadas.",
     prompt: "¿La bomba y la salida trabajan a favor del flujo?"
   }
-};
+});
 
-const accommodationStages = {
+const accommodationStages = chromeOr("accommodationStages", {
   initial: {
     label: "Llenado inicial",
     normalScale: 0.78,
@@ -1024,9 +1049,9 @@ const accommodationStages = {
     ureterWidth: 10,
     pelvisScale: 1.34
   }
-};
+});
 
-const signalChannels = {
+const signalChannels = chromeOr("signalChannels", {
   pves: {
     label: "Pves",
     kind: "Medida",
@@ -1062,9 +1087,9 @@ const signalChannels = {
     reading: "Ubica presiones, sensaciones y eventos dentro de la historia temporal.",
     limit: "El volumen contextualiza una señal; no la interpreta por sí mismo."
   }
-};
+});
 
-const traceMoments = [
+const traceMoments = chromeOr("traceMoments", [
   {
     position: 12,
     until: 22,
@@ -1105,9 +1130,9 @@ const traceMoments = [
     event: "Flujo presente",
     reading: "Durante vaciado, presión y flujo se leen como una relación, no como canales aislados."
   }
-];
+]);
 
-const pressurePatterns = {
+const pressurePatterns = chromeOr("pressurePatterns", {
   baseline: {
     label: "Basal",
     pves: 12,
@@ -1136,9 +1161,9 @@ const pressurePatterns = {
     title: "Pabd cambia sin acompañamiento de Pves.",
     reading: "El cálculo genera una Pdet negativa. Eso obliga a revisar coherencia técnica o actividad rectal; no demuestra una presión vesical negativa."
   }
-};
+});
 
-const artifactPatterns = {
+const artifactPatterns = chromeOr("artifactPatterns", {
   cough: {
     label: "Tos transmitida",
     status: "Control coherente",
@@ -1179,9 +1204,9 @@ const artifactPatterns = {
     check: "Verificar conexión, posición, columna de líquido y transmisión del canal abdominal.",
     limit: "Pdet derivada desde una Pabd inválida no permite interpretar fisiología con seguridad."
   }
-};
+});
 
-const transmissionPatterns = {
+const transmissionPatterns = chromeOr("transmissionPatterns", {
   continuous: {
     label: "Continua",
     status: "Transmisión fiel",
@@ -1214,7 +1239,7 @@ const transmissionPatterns = {
     reading: "Una línea plana no demuestra estabilidad fisiológica si el canal está desconectado.",
     path: "M8 72 L272 72"
   }
-};
+});
 
 function activeResistancePreset() {
   return resistancePresets[state.demoControls.resistancePattern]
@@ -1233,17 +1258,17 @@ function renderClinicalReasoningDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio de razonamiento</p>
+        <p class="overline">${t("Laboratorio de razonamiento", "Reasoning lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
     <div class="reasoning-case-banner">
-      <span>Caso sintético</span>
-      <strong>La paciente refiere pérdida de orina al toser.</strong>
-      <p>El objetivo no es adivinar un diagnóstico, sino construir una respuesta desde una pregunta verificable.</p>
+      <span>${t("Caso sintético", "Synthetic case")}</span>
+      <strong>${t("La paciente refiere pérdida de orina al toser.", "The patient reports urine loss on coughing.")}</strong>
+      <p>${t("El objetivo no es adivinar un diagnóstico, sino construir una respuesta desde una pregunta verificable.", "The goal is not to guess a diagnosis but to build an answer from a verifiable question.")}</p>
     </div>
-    <div class="reasoning-path" aria-label="Etapas del razonamiento clínico">
+    <div class="reasoning-path" aria-label="${t("Etapas del razonamiento clínico", "Clinical reasoning stages")}">
       ${stageEntries
         .map(
           ([key, item], index) => `
@@ -1268,12 +1293,12 @@ function renderClinicalReasoningDemo(demo) {
           ${stage.evidence.map((item) => `<span>${item}</span>`).join("")}
         </div>
         <div class="reasoning-result">
-          <span>Resultado de esta etapa</span>
+          <span>${t("Resultado de esta etapa", "Result of this stage")}</span>
           <strong>${stage.result}</strong>
         </div>
       </div>
       <aside>
-        <span>Límite que debemos conservar</span>
+        <span>${t("Límite que debemos conservar", "Limit we must keep")}</span>
         <strong>${stage.boundary}</strong>
       </aside>
     </div>
@@ -1289,12 +1314,12 @@ function renderProgramSwitchDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio de fisiología</p>
+        <p class="overline">${t("Laboratorio de fisiología", "Physiology lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
-    <div class="demo-tabs program-tabs" aria-label="Programa funcional">
+    <div class="demo-tabs program-tabs" aria-label="${t("Programa funcional", "Functional program")}">
       ${Object.entries(functionalPrograms)
         .map(
           ([key, item]) => `<button type="button" class="${key === programKey ? "active" : ""}" aria-pressed="${key === programKey}" data-functional-program="${key}">${item.label}</button>`
@@ -1303,14 +1328,14 @@ function renderProgramSwitchDemo(demo) {
     </div>
     <div class="program-diagram ${programKey}" aria-live="polite">
       <div class="control-center">
-        <span>Control neurológico</span>
-        <strong>${programKey === "storage" ? "Mantiene almacenamiento" : "Autoriza vaciado"}</strong>
+        <span>${t("Control neurológico", "Neurological control")}</span>
+        <strong>${programKey === "storage" ? t("Mantiene almacenamiento", "Maintains storage") : t("Autoriza vaciado", "Authorizes voiding")}</strong>
       </div>
       <div class="program-arrow"><span></span></div>
       <div class="urinary-program">
         <div class="program-detrusor"><span>Detrusor</span><strong>${program.detrusor}</strong></div>
         <div class="program-bladder"><span>${program.system}</span></div>
-        <div class="program-outlet"><i></i><span>Salida ${program.outlet}</span></div>
+        <div class="program-outlet"><i></i><span>${t("Salida", "Outlet")} ${program.outlet}</span></div>
       </div>
     </div>
     <div class="demo-reading program-reading">
@@ -1329,12 +1354,12 @@ function renderSignalMapDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Mapa del instrumento</p>
+        <p class="overline">${t("Mapa del instrumento", "Instrument map")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
-    <div class="demo-tabs signal-tabs" aria-label="Canales del estudio">
+    <div class="demo-tabs signal-tabs" aria-label="${t("Canales del estudio", "Study channels")}">
       ${Object.entries(signalChannels)
         .map(
           ([key, item]) => `<button type="button" class="${key === channelKey ? "active" : ""}" aria-pressed="${key === channelKey}" data-signal-channel="${key}">${item.label}</button>`
@@ -1343,7 +1368,7 @@ function renderSignalMapDemo(demo) {
     </div>
     <div class="signal-map-demo" aria-live="polite">
       <div class="signal-source">
-        <span>Origen del dato</span>
+        <span>${t("Origen del dato", "Data source")}</span>
         <strong>${channel.source}</strong>
       </div>
       <div class="signal-transfer" aria-hidden="true"><span></span></div>
@@ -1353,12 +1378,12 @@ function renderSignalMapDemo(demo) {
         <i></i>
       </div>
       <div class="signal-interpretation">
-        <span>Lectura</span>
+        <span>${t("Lectura", "Reading")}</span>
         <p>${channel.reading}</p>
       </div>
     </div>
     <div class="demo-reading">
-      <strong>Límite interpretativo</strong>
+      <strong>${t("Límite interpretativo", "Interpretive limit")}</strong>
       <p>${channel.limit}</p>
     </div>
   `;
@@ -1380,11 +1405,13 @@ function renderAccommodationDemo(demo) {
     const gaugeLevel = altered
       ? ({ initial: 22, progressive: 58, high: 86 }[stageKey] || 22)
       : ({ initial: 18, progressive: 23, high: 28 }[stageKey] || 18);
-    const upperTract = altered ? stage.upperTract : "preservada en el esquema";
+    const upperTract = altered ? stage.upperTract : t("preservada en el esquema", "preserved in the diagram");
 
     return `
       <div class="tract-visual-shell ${mode}" data-stage="${stageKey}">
-        <svg class="urinary-tract-figure ${mode}" viewBox="0 0 260 300" role="img" aria-label="${altered ? "Vejiga con acomodación alterada y representación del riesgo para la vía urinaria superior" : "Vejiga con acomodación conservada y vía urinaria superior preservada"}">
+        <svg class="urinary-tract-figure ${mode}" viewBox="0 0 260 300" role="img" aria-label="${altered
+          ? t("Vejiga con acomodación alterada y representación del riesgo para la vía urinaria superior", "Bladder with impaired accommodation and a depiction of upper urinary tract risk")
+          : t("Vejiga con acomodación conservada y vía urinaria superior preservada", "Bladder with preserved accommodation and a preserved upper urinary tract")}">
           <g class="kidneys">
             <path d="M44 50 C26 62 28 98 49 108 C64 115 77 101 75 82 C73 62 60 45 44 50 Z" />
             <path d="M216 50 C234 62 232 98 211 108 C196 115 183 101 185 82 C187 62 200 45 216 50 Z" />
@@ -1403,15 +1430,15 @@ function renderAccommodationDemo(demo) {
           </g>
           ${altered && stageKey !== "initial" ? '<path class="pressure-arrows" d="M110 188 L91 161 M150 188 L169 161 M130 179 L130 145" />' : ""}
         </svg>
-        <div class="qualitative-gauge" style="--gauge-level:${gaugeLevel}%;" aria-label="Presión de almacenamiento cualitativa: ${pressure}">
-          <span>Presión</span>
+        <div class="qualitative-gauge" style="--gauge-level:${gaugeLevel}%;" aria-label="${t("Presión de almacenamiento cualitativa", "Qualitative storage pressure")}: ${pressure}">
+          <span>${t("Presión", "Pressure")}</span>
           <div aria-hidden="true"><i></i></div>
           <strong>${pressure}</strong>
-          <small>escala cualitativa</small>
+          <small>${t("escala cualitativa", "qualitative scale")}</small>
         </div>
       </div>
       <div class="tract-readout">
-        <span>Vía urinaria superior</span>
+        <span>${t("Vía urinaria superior", "Upper urinary tract")}</span>
         <strong>${upperTract}</strong>
       </div>
     `;
@@ -1420,35 +1447,35 @@ function renderAccommodationDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio visual</p>
+        <p class="overline">${t("Laboratorio visual", "Visual lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
-    <div class="demo-tabs accommodation-stages" aria-label="Etapa de llenado">
+    <div class="demo-tabs accommodation-stages" aria-label="${t("Etapa de llenado", "Filling stage")}">
       ${Object.entries(accommodationStages)
         .map(([key, item]) => `<button type="button" class="${key === stageKey ? "active" : ""}" aria-pressed="${key === stageKey}" data-accommodation-stage="${key}">${item.label}</button>`)
         .join("")}
     </div>
     <div class="accommodation-comparison ${physiologyOnly ? "single" : ""}" aria-live="polite">
       <article class="urinary-tract-card normal">
-        <header><span>Acomodación conservada</span><strong>Vejiga distensible</strong></header>
+        <header><span>${t("Acomodación conservada", "Preserved accommodation")}</span><strong>${t("Vejiga distensible", "Distensible bladder")}</strong></header>
         ${tractFigure("normal")}
-        <p>El reservorio aumenta su volumen manteniendo una presión contenida. La vía urinaria superior se representa preservada.</p>
+        <p>${t("El reservorio aumenta su volumen manteniendo una presión contenida. La vía urinaria superior se representa preservada.", "The reservoir increases its volume while keeping pressure contained. The upper urinary tract is shown as preserved.")}</p>
       </article>
       ${physiologyOnly ? "" : `
         <article class="urinary-tract-card altered">
-          <header><span>Acomodación alterada</span><strong>El volumen cuesta presión</strong></header>
+          <header><span>${t("Acomodación alterada", "Impaired accommodation")}</span><strong>${t("El volumen cuesta presión", "Volume costs pressure")}</strong></header>
           ${tractFigure("altered")}
-          <p>La vejiga gana menos volumen y la presión aumenta. Vía superior: ${stage.upperTract}.</p>
+          <p>${t("La vejiga gana menos volumen y la presión aumenta. Vía superior:", "The bladder gains less volume and pressure rises. Upper tract:")} ${stage.upperTract}.</p>
         </article>
       `}
     </div>
     <div class="accommodation-caution">
-      <strong>${physiologyOnly ? "Idea fisiológica" : "Lectura correcta del esquema"}</strong>
+      <strong>${physiologyOnly ? t("Idea fisiológica", "Physiological idea") : t("Lectura correcta del esquema", "Correct reading of the diagram")}</strong>
       <p>${physiologyOnly
-        ? "Durante el llenado normal, la vejiga se distiende y gana volumen sin un aumento proporcional de la presión."
-        : "La dilatación no es una consecuencia obligatoria. Representa el riesgo que debe considerarse cuando el almacenamiento deja de mantenerse a baja presión."}</p>
+        ? t("Durante el llenado normal, la vejiga se distiende y gana volumen sin un aumento proporcional de la presión.", "During normal filling, the bladder distends and gains volume without a proportional rise in pressure.")
+        : t("La dilatación no es una consecuencia obligatoria. Representa el riesgo que debe considerarse cuando el almacenamiento deja de mantenerse a baja presión.", "Dilation is not an inevitable consequence. It represents the risk to consider when storage is no longer maintained at low pressure.")}</p>
     </div>
   `;
 }
@@ -1464,9 +1491,9 @@ function renderFlowResistanceDemo(demo) {
   const upstreamPressure = clamp(92 - effectiveOutlet + compression * 0.28 + stiffness * 0.22, 12, 96);
   const hoseHeight = clamp(16 + effectiveOutlet * 0.32, 18, 46);
   const pinch = clamp(100 - compression, 18, 100);
-  const outletQuality = effectiveOutlet > 60 ? "amplia" : effectiveOutlet > 32 ? "limitada" : "muy limitada";
+  const outletQuality = effectiveOutlet > 60 ? t("amplia", "wide") : effectiveOutlet > 32 ? t("limitada", "limited") : t("muy limitada", "very limited");
   const pressureQuality = pressureLabel(upstreamPressure);
-  const flowQuality = stream > 60 ? "amplio" : stream > 32 ? "limitado" : "pobre";
+  const flowQuality = stream > 60 ? t("amplio", "strong") : stream > 32 ? t("limitado", "limited") : t("pobre", "poor");
   const cutawayLumen = clamp(34 + effectiveOutlet * 1.08, 40, 132);
   const cutawayLumenHeight = clamp(cutawayLumen * 0.42, 18, 58);
   const cutawayWall = clamp(8 + stiffness * 0.12, 8, 20);
@@ -1475,7 +1502,7 @@ function renderFlowResistanceDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio visual</p>
+        <p class="overline">${t("Laboratorio visual", "Visual lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
@@ -1483,8 +1510,8 @@ function renderFlowResistanceDemo(demo) {
     <div class="flow-demo">
       <div class="pump" style="--pressure: ${upstreamPressure}%;">
         <span></span>
-        <strong>Bomba</strong>
-        <p>Presión proximal ${pressureLabel(upstreamPressure)}</p>
+        <strong>${t("Bomba", "Pump")}</strong>
+        <p>${t("Presión proximal", "Proximal pressure:")} ${pressureLabel(upstreamPressure)}</p>
       </div>
       <div class="hose-stage" style="--hose-height: ${hoseHeight}px; --pinch: ${pinch}%; --stream: ${stream}%;">
         <div class="hose">
@@ -1493,47 +1520,47 @@ function renderFlowResistanceDemo(demo) {
         <div class="water-stream"></div>
       </div>
       <div class="flow-readout">
-        <strong>Flujo ${flowQuality}</strong>
-        <p>El flujo no depende solo de la bomba: la salida también decide.</p>
+        <strong>${t("Flujo", "Flow:")} ${flowQuality}</strong>
+        <p>${t("El flujo no depende solo de la bomba: la salida también decide.", "Flow does not depend on the pump alone: the outlet also decides.")}</p>
       </div>
     </div>
-    <section class="resistance-cutaway" aria-label="Corte cualitativo de la salida">
+    <section class="resistance-cutaway" aria-label="${t("Corte cualitativo de la salida", "Qualitative cross-section of the outlet")}">
       <div
         class="resistance-cutaway-figure"
         style="--lumen:${cutawayLumen}px; --lumen-height:${cutawayLumenHeight}px; --wall:${cutawayWall}px; --jaw-shift:${jawShift}px;"
-        aria-label="Representación cualitativa de compresión extrínseca y resistencia intrínseca"
+        aria-label="${t("Representación cualitativa de compresión extrínseca y resistencia intrínseca", "Qualitative depiction of extrinsic compression and intrinsic resistance")}"
       >
-        <span class="cutaway-label external">fuerza externa</span>
+        <span class="cutaway-label external">${t("fuerza externa", "external force")}</span>
         <i class="compression-jaw upper" aria-hidden="true"></i>
         <div class="outlet-cross-section" aria-hidden="true">
           <div class="outlet-lumen"><span></span></div>
         </div>
         <i class="compression-jaw lower" aria-hidden="true"></i>
-        <span class="cutaway-label internal">pared / lumen</span>
+        <span class="cutaway-label internal">${t("pared / lumen", "wall / lumen")}</span>
       </div>
       <div class="resistance-metrics" aria-live="polite">
-        <div><span>Salida efectiva</span><strong>${outletQuality}</strong></div>
-        <div><span>Presión proximal</span><strong>${pressureQuality}</strong></div>
-        <div><span>Flujo resultante</span><strong>${flowQuality}</strong></div>
+        <div><span>${t("Salida efectiva", "Effective outlet")}</span><strong>${outletQuality}</strong></div>
+        <div><span>${t("Presión proximal", "Proximal pressure")}</span><strong>${pressureQuality}</strong></div>
+        <div><span>${t("Flujo resultante", "Resulting flow")}</span><strong>${flowQuality}</strong></div>
       </div>
-      <p class="cutaway-note">Es una analogía cualitativa: muestra relaciones, no reproduce una uretra ni calcula valores clínicos.</p>
+      <p class="cutaway-note">${t("Es una analogía cualitativa: muestra relaciones, no reproduce una uretra ni calcula valores clínicos.", "This is a qualitative analogy: it shows relationships; it does not reproduce a urethra or calculate clinical values.")}</p>
     </section>
-    <div class="resistance-concepts" aria-label="Conceptos de resistencia del tracto de salida">
+    <div class="resistance-concepts" aria-label="${t("Conceptos de resistencia del tracto de salida", "Outlet resistance concepts")}">
       <article>
-        <span>Extrínseca</span>
-        <strong>Algo aprieta desde fuera.</strong>
-        <p>En la analogía, una pinza comprime la manguera. En clínica, piensa en fuerzas externas al lumen que estrechan o angulan la salida.</p>
+        <span>${t("Extrínseca", "Extrinsic")}</span>
+        <strong>${t("Algo aprieta desde fuera.", "Something squeezes from outside.")}</strong>
+        <p>${t("En la analogía, una pinza comprime la manguera. En clínica, piensa en fuerzas externas al lumen que estrechan o angulan la salida.", "In the analogy, a clamp compresses the hose. Clinically, think of forces outside the lumen that narrow or angle the outlet.")}</p>
       </article>
       <article>
-        <span>Intrínseca</span>
-        <strong>La salida ofrece resistencia por sí misma.</strong>
-        <p>En la analogía, el conducto es más estrecho, rígido o poco deformable. No requiere una fuerza externa para limitar el flujo.</p>
+        <span>${t("Intrínseca", "Intrinsic")}</span>
+        <strong>${t("La salida ofrece resistencia por sí misma.", "The outlet itself offers resistance.")}</strong>
+        <p>${t("En la analogía, el conducto es más estrecho, rígido o poco deformable. No requiere una fuerza externa para limitar el flujo.", "In the analogy, the conduit is narrower, stiffer, or less deformable. It needs no external force to limit flow.")}</p>
       </article>
     </div>
-    <div class="resistance-presets" aria-label="Patrones docentes de resistencia">
+    <div class="resistance-presets" aria-label="${t("Patrones docentes de resistencia", "Teaching resistance patterns")}">
       <div>
-        <p class="overline">Ejercicio rápido</p>
-        <strong>¿Qué mecanismo está dominando?</strong>
+        <p class="overline">${t("Ejercicio rápido", "Quick exercise")}</p>
+        <strong>${t("¿Qué mecanismo está dominando?", "Which mechanism is dominating?")}</strong>
       </div>
       <div class="preset-buttons">
         ${Object.entries(resistancePresets)
@@ -1569,12 +1596,12 @@ function renderStorageMapDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio de almacenamiento</p>
+        <p class="overline">${t("Laboratorio de almacenamiento", "Storage lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
-    <div class="demo-tabs storage-map-tabs" aria-label="Patrones funcionales de almacenamiento">
+    <div class="demo-tabs storage-map-tabs" aria-label="${t("Patrones funcionales de almacenamiento", "Functional storage patterns")}">
       ${Object.entries(storagePatterns)
         .map(([key, item]) => `<button type="button" class="${key === patternKey ? "active" : ""}" aria-pressed="${key === patternKey}" data-storage-pattern="${key}">${item.label}</button>`)
         .join("")}
@@ -1583,7 +1610,7 @@ function renderStorageMapDemo(demo) {
       <div class="storage-map-figure">
         <svg viewBox="0 0 720 282" role="img" aria-labelledby="storageMapTitle storageMapDesc">
           <title id="storageMapTitle">${pattern.headline}</title>
-          <desc id="storageMapDesc">Trazado sintético cualitativo de Pves, Pabd, Pdet, volumen, sensaciones y fuga durante el llenado.</desc>
+          <desc id="storageMapDesc">${t("Trazado sintético cualitativo de Pves, Pabd, Pdet, volumen, sensaciones y fuga durante el llenado.", "Qualitative synthetic tracing of Pves, Pabd, Pdet, volume, sensations, and leakage during filling.")}</desc>
           <rect class="storage-map-window" x="175" y="30" width="485" height="234" rx="8" />
           ${markerMarkup}
           <line class="storage-map-grid" x1="96" y1="58" x2="688" y2="58" />
@@ -1593,28 +1620,28 @@ function renderStorageMapDemo(demo) {
           <text class="storage-map-label pves" x="16" y="63">Pves</text>
           <text class="storage-map-label pabd" x="16" y="121">Pabd</text>
           <text class="storage-map-label pdet" x="16" y="179">Pdet</text>
-          <text class="storage-map-label volume" x="16" y="247">Volumen</text>
+          <text class="storage-map-label volume" x="16" y="247">${t("Volumen", "Volume")}</text>
           <path class="storage-map-path pves" d="${pattern.pves}" />
           <path class="storage-map-path pabd" d="${pattern.pabd}" />
           <path class="storage-map-path pdet" d="${pattern.pdet}" />
           <path class="storage-map-path volume" d="${pattern.volume}" />
           ${leakMarkup}
-          <text class="storage-map-phase" x="108" y="277">llenado progresivo</text>
+          <text class="storage-map-phase" x="108" y="277">${t("llenado progresivo", "progressive filling")}</text>
         </svg>
       </div>
       <div class="storage-map-summary">
-        <p class="overline">Dimensión principal</p>
+        <p class="overline">${t("Dimensión principal", "Main dimension")}</p>
         <span>${pattern.dimension}</span>
         <h5>${pattern.headline}</h5>
-        <div><strong>Qué se observa</strong><p>${pattern.observed}</p></div>
-        <div><strong>Qué permite decir</strong><p>${pattern.allowed}</p></div>
-        <div><strong>Límite</strong><p>${pattern.boundary}</p></div>
+        <div><strong>${t("Qué se observa", "What is observed")}</strong><p>${pattern.observed}</p></div>
+        <div><strong>${t("Qué permite decir", "What it allows us to say")}</strong><p>${pattern.allowed}</p></div>
+        <div><strong>${t("Límite", "Limit")}</strong><p>${pattern.boundary}</p></div>
       </div>
     </div>
     <div class="storage-map-rule">
-      <span>Rutina de cuatro preguntas</span>
-      <strong>¿Presión baja? · ¿Detrusor estable? · ¿Salida competente? · ¿Sensibilidad coherente?</strong>
-      <p>La capacidad es el resultado de esta interacción; no la explicación automática del trastorno.</p>
+      <span>${t("Rutina de cuatro preguntas", "Four-question routine")}</span>
+      <strong>${t("¿Presión baja? · ¿Detrusor estable? · ¿Salida competente? · ¿Sensibilidad coherente?", "Low pressure? · Stable detrusor? · Competent outlet? · Consistent sensation?")}</strong>
+      <p>${t("La capacidad es el resultado de esta interacción; no la explicación automática del trastorno.", "Capacity is the result of this interaction, not the automatic explanation of the disorder.")}</p>
     </div>
   `;
 }
@@ -1628,12 +1655,12 @@ function renderPressureFlowMatrixDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio de vaciado</p>
+        <p class="overline">${t("Laboratorio de vaciado", "Voiding lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
-    <div class="demo-tabs pressure-flow-tabs" aria-label="Patrones cualitativos de presión y flujo">
+    <div class="demo-tabs pressure-flow-tabs" aria-label="${t("Patrones cualitativos de presión y flujo", "Qualitative pressure-flow patterns")}">
       ${Object.entries(pressureFlowPatterns)
         .map(([key, item]) => `<button type="button" class="${key === patternKey ? "active" : ""}" aria-pressed="${key === patternKey}" data-voiding-pattern="${key}">${item.label}</button>`)
         .join("")}
@@ -1642,39 +1669,39 @@ function renderPressureFlowMatrixDemo(demo) {
       <div class="pressure-flow-figure">
         <svg viewBox="0 0 640 222" role="img" aria-labelledby="pressureFlowTitle pressureFlowDesc">
           <title id="pressureFlowTitle">${pattern.headline}</title>
-          <desc id="pressureFlowDesc">Comparación sintética de presión detrusoriana, presión abdominal y flujo.</desc>
+          <desc id="pressureFlowDesc">${t("Comparación sintética de presión detrusoriana, presión abdominal y flujo.", "Synthetic comparison of detrusor pressure, abdominal pressure, and flow.")}</desc>
           <line class="pressure-flow-grid" x1="80" y1="52" x2="620" y2="52" />
           <line class="pressure-flow-grid" x1="80" y1="112" x2="620" y2="112" />
           <line class="pressure-flow-grid" x1="80" y1="178" x2="620" y2="178" />
           <rect class="pressure-flow-window" x="195" y="8" width="325" height="190" rx="8" />
           <text class="pressure-flow-label pdet" x="14" y="57">Pdet</text>
           <text class="pressure-flow-label pabd" x="14" y="117">Pabd</text>
-          <text class="pressure-flow-label flow" x="14" y="183">Flujo</text>
+          <text class="pressure-flow-label flow" x="14" y="183">${t("Flujo", "Flow")}</text>
           <path class="pressure-flow-path pdet" d="${pattern.pdet}" />
           <path class="pressure-flow-path pabd" d="${pattern.pabd}" />
           <path class="pressure-flow-path flow" d="${pattern.flow}" />
-          <text class="pressure-flow-phase" x="206" y="216">intento de vaciado</text>
+          <text class="pressure-flow-phase" x="206" y="216">${t("intento de vaciado", "voiding attempt")}</text>
         </svg>
       </div>
       <div class="pressure-flow-summary">
-        <p class="overline">Relación seleccionada</p>
+        <p class="overline">${t("Relación seleccionada", "Selected relationship")}</p>
         <h5>${pattern.headline}</h5>
         <dl>
-          <div><dt>Bomba</dt><dd>${pattern.pump}</dd></div>
-          <div><dt>Salida</dt><dd>${pattern.outlet}</dd></div>
-          <div><dt>Eficiencia</dt><dd>${pattern.emptying}</dd></div>
+          <div><dt>${t("Bomba", "Pump")}</dt><dd>${pattern.pump}</dd></div>
+          <div><dt>${t("Salida", "Outlet")}</dt><dd>${pattern.outlet}</dd></div>
+          <div><dt>${t("Eficiencia", "Efficiency")}</dt><dd>${pattern.emptying}</dd></div>
         </dl>
       </div>
     </div>
     <div class="demo-reading pressure-flow-reading">
-      <div><span>Contexto</span><strong>${pattern.context}</strong></div>
+      <div><span>${t("Contexto", "Context")}</span><strong>${pattern.context}</strong></div>
       <p>${pattern.reading}</p>
       <small>${pattern.boundary}</small>
     </div>
     <div class="male-index-note">
-      <span>Índices convencionales en varones</span>
+      <span>${t("Índices convencionales en varones", "Conventional indices in men")}</span>
       <strong>BOOI = PdetQmax − 2 × Qmax · BCI = PdetQmax + 5 × Qmax</strong>
-      <p>Son apoyos contextuales. No sustituyen la curva completa ni deben trasladarse automáticamente a mujeres.</p>
+      <p>${t("Son apoyos contextuales. No sustituyen la curva completa ni deben trasladarse automáticamente a mujeres.", "They are contextual aids. They do not replace the full curve and should not be applied automatically to women.")}</p>
     </div>
   `;
 }
@@ -1688,12 +1715,12 @@ function renderCoordinationTimelineDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio de coordinación</p>
+        <p class="overline">${t("Laboratorio de coordinación", "Coordination lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
-    <div class="demo-tabs coordination-tabs" aria-label="Relaciones temporales entre detrusor y salida">
+    <div class="demo-tabs coordination-tabs" aria-label="${t("Relaciones temporales entre detrusor y salida", "Timing relationships between detrusor and outlet")}">
       ${Object.entries(coordinationPatterns)
         .map(([key, item]) => `<button type="button" class="${key === patternKey ? "active" : ""}" aria-pressed="${key === patternKey}" data-coordination-pattern="${key}">${item.label}</button>`)
         .join("")}
@@ -1701,12 +1728,12 @@ function renderCoordinationTimelineDemo(demo) {
     <div class="coordination-lab" aria-live="polite">
       <div class="coordination-figure">
         <div class="outlet-state ${pattern.outletClass}">
-          <span>Mecanismo de salida</span>
+          <span>${t("Mecanismo de salida", "Outlet mechanism")}</span>
           <strong>${pattern.outlet}</strong>
         </div>
         <svg viewBox="0 0 700 286" role="img" aria-labelledby="coordinationTitle coordinationDesc">
           <title id="coordinationTitle">${pattern.headline}</title>
-          <desc id="coordinationDesc">Trazado sintético cualitativo de presión detrusoriana, presión abdominal, flujo y actividad electromiográfica perineal.</desc>
+          <desc id="coordinationDesc">${t("Trazado sintético cualitativo de presión detrusoriana, presión abdominal, flujo y actividad electromiográfica perineal.", "Qualitative synthetic tracing of detrusor pressure, abdominal pressure, flow, and perineal electromyographic activity.")}</desc>
           <rect class="coordination-window" x="195" y="8" width="375" height="256" rx="8" />
           <line class="coordination-grid" x1="92" y1="58" x2="675" y2="58" />
           <line class="coordination-grid" x1="92" y1="120" x2="675" y2="120" />
@@ -1714,27 +1741,30 @@ function renderCoordinationTimelineDemo(demo) {
           <line class="coordination-grid" x1="92" y1="246" x2="675" y2="246" />
           <text class="coordination-label pdet" x="14" y="63">Pdet</text>
           <text class="coordination-label pabd" x="14" y="125">Pabd</text>
-          <text class="coordination-label flow" x="14" y="189">Flujo</text>
+          <text class="coordination-label flow" x="14" y="189">${t("Flujo", "Flow")}</text>
           <text class="coordination-label emg" x="14" y="251">EMG</text>
           <path class="coordination-path pdet" d="${pattern.pdet}" />
           <path class="coordination-path pabd" d="${pattern.pabd}" />
           <path class="coordination-path flow" d="${pattern.flow}" />
           <path class="coordination-path emg" d="${pattern.emg}" />
         </svg>
-        <p class="coordination-context"><span>Contexto</span>${pattern.context}</p>
+        <p class="coordination-context"><span>${t("Contexto", "Context")}</span>${pattern.context}</p>
       </div>
       <div class="coordination-reasoning">
-        <p class="overline">Relación seleccionada</p>
+        <p class="overline">${t("Relación seleccionada", "Selected relationship")}</p>
         <h5>${pattern.headline}</h5>
-        <div><span>Qué se observa</span><p>${pattern.observed}</p></div>
-        <div><span>Qué permite decir</span><p>${pattern.allowed}</p></div>
-        <div><span>Qué todavía falta</span><p>${pattern.missing}</p></div>
+        <div><span>${t("Qué se observa", "What is observed")}</span><p>${pattern.observed}</p></div>
+        <div><span>${t("Qué permite decir", "What it allows us to say")}</span><p>${pattern.allowed}</p></div>
+        <div><span>${t("Qué todavía falta", "What is still missing")}</span><p>${pattern.missing}</p></div>
       </div>
     </div>
     <div class="coordination-rule">
-      <strong>Regla terminológica</strong>
-      <p><b>Disinergia detrusor-esfínter:</b> alteración neurológica relevante. <b>Vaciado disfuncional:</b> relajación inadecuada sin enfermedad neurológica demostrada.</p>
-      <small>El EMG registra actividad eléctrica cercana; no mide directamente el cierre uretral.</small>
+      <strong>${t("Regla terminológica", "Terminology rule")}</strong>
+      <p>${t(
+        "<b>Disinergia detrusor-esfínter:</b> alteración neurológica relevante. <b>Vaciado disfuncional:</b> relajación inadecuada sin enfermedad neurológica demostrada.",
+        "<b>Detrusor-sphincter dyssynergia:</b> relevant neurological disorder. <b>Dysfunctional voiding:</b> inadequate relaxation without demonstrated neurological disease."
+      )}</p>
+      <small>${t("El EMG registra actividad eléctrica cercana; no mide directamente el cierre uretral.", "EMG records nearby electrical activity; it does not directly measure urethral closure.")}</small>
     </div>
   `;
 }
@@ -1749,12 +1779,12 @@ function renderNeuroLesionMapDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Mapa neuro-urológico</p>
+        <p class="overline">${t("Mapa neuro-urológico", "Neuro-urology map")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
-    <div class="demo-tabs neuro-map-tabs" aria-label="Nivel neurológico orientador">
+    <div class="demo-tabs neuro-map-tabs" aria-label="${t("Nivel neurológico orientador", "Guiding neurological level")}">
       ${Object.entries(neuroLesionPatterns)
         .map(([key, item]) => `<button type="button" class="${key === patternKey ? "active" : ""}" aria-pressed="${key === patternKey}" data-neuro-pattern="${key}">${item.label}</button>`)
         .join("")}
@@ -1763,57 +1793,57 @@ function renderNeuroLesionMapDemo(demo) {
       <div class="neuro-map-figure">
         <svg viewBox="0 0 360 470" role="img" aria-labelledby="neuroMapTitle neuroMapDesc">
           <title id="neuroMapTitle">${pattern.label}: ${pattern.hypothesis}</title>
-          <desc id="neuroMapDesc">Esquema docente de cerebro, puente, médula, segmentos sacros y nervios periféricos. Las zonas resaltadas corresponden a la localización seleccionada.</desc>
+          <desc id="neuroMapDesc">${t("Esquema docente de cerebro, puente, médula, segmentos sacros y nervios periféricos. Las zonas resaltadas corresponden a la localización seleccionada.", "Teaching diagram of the brain, pons, spinal cord, sacral segments, and peripheral nerves. Highlighted zones correspond to the selected location.")}</desc>
           <path class="neuro-body-outline" d="M180 24 C128 24 96 58 98 104 C99 135 115 153 127 169 L127 345 C127 375 143 401 164 414 L164 449 M180 24 C232 24 264 58 262 104 C261 135 245 153 233 169 L233 345 C233 375 217 401 196 414 L196 449" />
           <g class="neuro-zone brain ${activeClass("brain")}">
             <path d="M132 71 C138 46 171 39 187 53 C205 40 233 54 232 78 C249 90 241 119 219 123 C210 143 178 143 166 128 C143 135 120 116 128 96 C117 87 121 75 132 71 Z" />
-            <text x="274" y="88">Cerebro</text>
+            <text x="274" y="88">${t("Cerebro", "Brain")}</text>
             <line x1="230" y1="84" x2="266" y2="84" />
           </g>
           <g class="neuro-zone pons ${activeClass("pons")}">
             <rect x="166" y="141" width="29" height="24" rx="10" />
-            <text x="274" y="158">Puente</text>
+            <text x="274" y="158">${t("Puente", "Pons")}</text>
             <line x1="195" y1="153" x2="266" y2="153" />
           </g>
           <g class="neuro-zone cord ${activeClass("cord")}">
             <path d="M172 166 C169 213 170 274 173 332 L188 332 C191 274 191 213 188 166 Z" />
             <line class="t6-marker" x1="153" y1="222" x2="205" y2="222" />
             <text class="t6-label" x="213" y="226">T6</text>
-            <text x="274" y="266">Médula</text>
+            <text x="274" y="266">${t("Médula", "Spinal cord")}</text>
             <line x1="190" y1="261" x2="266" y2="261" />
           </g>
           <g class="neuro-zone sacral ${activeClass("sacral")}">
             <path d="M158 332 Q180 350 202 332 L196 378 Q180 394 164 378 Z" />
-            <text x="274" y="360">Sacro</text>
+            <text x="274" y="360">${t("Sacro", "Sacrum")}</text>
             <line x1="202" y1="356" x2="266" y2="356" />
           </g>
           <g class="neuro-zone nerves ${activeClass("nerves")}">
             <path d="M172 378 C155 399 142 416 128 446 M180 382 L180 451 M189 378 C205 399 219 416 233 446" />
-            <text x="274" y="428">Nervios</text>
+            <text x="274" y="428">${t("Nervios", "Nerves")}</text>
             <line x1="232" y1="424" x2="266" y2="424" />
           </g>
         </svg>
         <div class="neuro-map-legend">
-          <span><i></i> Zona orientadora</span>
-          <small>Esquema funcional, no neuroanatomía a escala.</small>
+          <span><i></i> ${t("Zona orientadora", "Guiding zone")}</span>
+          <small>${t("Esquema funcional, no neuroanatomía a escala.", "Functional diagram, not neuroanatomy to scale.")}</small>
         </div>
       </div>
       <div class="neuro-map-reasoning">
-        <p class="overline">Hipótesis seleccionada</p>
+        <p class="overline">${t("Hipótesis seleccionada", "Selected hypothesis")}</p>
         <h5>${pattern.hypothesis}</h5>
-        <div><span>Almacenamiento</span><p>${pattern.storage}</p></div>
-        <div><span>Vaciado</span><p>${pattern.voiding}</p></div>
-        <div class="priority"><span>Qué no olvidar</span><p>${pattern.priority}</p></div>
+        <div><span>${t("Almacenamiento", "Storage")}</span><p>${pattern.storage}</p></div>
+        <div><span>${t("Vaciado", "Voiding")}</span><p>${pattern.voiding}</p></div>
+        <div class="priority"><span>${t("Qué no olvidar", "What not to forget")}</span><p>${pattern.priority}</p></div>
         <small>${pattern.caveat}</small>
       </div>
     </div>
     <div class="neuro-safety-strip">
-      <div><span>Lesión T6 o superior</span><strong>Riesgo de disreflexia autonómica</strong></div>
-      <p>En pacientes en riesgo, presión arterial y frecuencia cardíaca deben monitorizarse durante urodinamia y otros procedimientos invasivos.</p>
+      <div><span>${t("Lesión T6 o superior", "Lesion at T6 or above")}</span><strong>${t("Riesgo de disreflexia autonómica", "Risk of autonomic dysreflexia")}</strong></div>
+      <p>${t("En pacientes en riesgo, presión arterial y frecuencia cardíaca deben monitorizarse durante urodinamia y otros procedimientos invasivos.", "In at-risk patients, blood pressure and heart rate should be monitored during urodynamics and other invasive procedures.")}</p>
     </div>
     <div class="neuro-map-rule">
-      <strong>Regla docente</strong>
-      <p>Primero predice con el nivel. Después compara almacenamiento, vaciado, presión y coordinación con el registro real.</p>
+      <strong>${t("Regla docente", "Teaching rule")}</strong>
+      <p>${t("Primero predice con el nivel. Después compara almacenamiento, vaciado, presión y coordinación con el registro real.", "First predict from the level. Then compare storage, voiding, pressure, and coordination with the actual recording.")}</p>
     </div>
   `;
 }
@@ -1826,35 +1856,35 @@ function renderCurveTimelineDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio de lectura</p>
+        <p class="overline">${t("Laboratorio de lectura", "Reading lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
     <div class="curve-timeline-demo">
       <svg viewBox="0 0 720 190" role="img" aria-labelledby="timelineTitle timelineDesc">
-        <title id="timelineTitle">Trazado sintético recorrido por un cursor temporal</title>
-        <desc id="timelineDesc">Tres canales docentes muestran un evento de tos durante llenado, una transición y presión con flujo durante vaciado.</desc>
+        <title id="timelineTitle">${t("Trazado sintético recorrido por un cursor temporal", "Synthetic tracing traversed by a time cursor")}</title>
+        <desc id="timelineDesc">${t("Tres canales docentes muestran un evento de tos durante llenado, una transición y presión con flujo durante vaciado.", "Three teaching channels show a cough during filling, a transition, and pressure with flow during voiding.")}</desc>
         <rect class="timeline-phase storage" x="48" y="12" width="430" height="162" />
         <rect class="timeline-phase transition" x="478" y="12" width="82" height="162" />
         <rect class="timeline-phase voiding" x="560" y="12" width="120" height="162" />
         <text class="timeline-channel-label p-abd" x="8" y="51">Pabd</text>
         <text class="timeline-channel-label p-det" x="8" y="106">Pdet</text>
-        <text class="timeline-channel-label flow" x="8" y="161">Flujo</text>
+        <text class="timeline-channel-label flow" x="8" y="161">${t("Flujo", "Flow")}</text>
         <path class="timeline-path pabd" d="M55 48 L198 48 L210 48 L220 19 L231 48 L680 48" />
         <path class="timeline-path pdet" d="M55 103 L500 103 C520 103 535 58 565 55 C600 57 615 103 650 103 L680 103" />
         <path class="timeline-path flow" d="M55 158 L555 158 C572 158 582 124 612 121 C642 123 654 158 680 158" />
         <line class="timeline-event" x1="220" y1="12" x2="220" y2="174" />
         <line class="timeline-event" x1="430" y1="12" x2="430" y2="174" />
         <line class="timeline-event" x1="520" y1="12" x2="520" y2="174" />
-        <text class="timeline-event-label" x="204" y="185">tos</text>
-        <text class="timeline-event-label" x="397" y="185">deseo</text>
-        <text class="timeline-event-label" x="486" y="185">orden</text>
+        <text class="timeline-event-label" x="204" y="185">${t("tos", "cough")}</text>
+        <text class="timeline-event-label" x="397" y="185">${t("deseo", "desire")}</text>
+        <text class="timeline-event-label" x="486" y="185">${t("orden", "permission")}</text>
         <line class="timeline-cursor" x1="${cursorX}" y1="8" x2="${cursorX}" y2="174" />
         <circle class="timeline-cursor-dot" cx="${cursorX}" cy="8" r="5" />
       </svg>
     </div>
-    <div class="timeline-moments" aria-label="Momentos del estudio">
+    <div class="timeline-moments" aria-label="${t("Momentos del estudio", "Study moments")}">
       ${traceMoments
         .map(
           (item) => `<button type="button" class="${item === moment ? "active" : ""}" aria-pressed="${item === moment}" data-trace-position="${item.position}">${item.title}</button>`
@@ -1862,7 +1892,7 @@ function renderCurveTimelineDemo(demo) {
         .join("")}
     </div>
     <label class="timeline-control">
-      <span>Recorre el estudio <b>${position}%</b></span>
+      <span>${t("Recorre el estudio", "Move through the study")} <b>${position}%</b></span>
       <input type="range" min="0" max="100" value="${position}" data-demo-control="tracePosition" />
     </label>
     <div class="demo-reading" aria-live="polite">
@@ -1882,14 +1912,14 @@ function renderWaterColumnDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio de física</p>
+        <p class="overline">${t("Laboratorio de física", "Physics lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
     <div class="water-column-lab" aria-live="polite">
       <div class="pressure-vessel">
-        <span>Presión aplicada</span>
+        <span>${t("Presión aplicada", "Applied pressure")}</span>
         <div class="vessel-shape" style="--vessel-pressure:${pressure / 50}">
           <i></i>
         </div>
@@ -1898,7 +1928,7 @@ function renderWaterColumnDemo(demo) {
       <div class="hydraulic-link" aria-hidden="true">
         <span></span>
         <i></i>
-        <small>columna líquida continua</small>
+        <small>${t("columna líquida continua", "continuous fluid column")}</small>
       </div>
       <div class="manometer-assembly">
         <div class="manometer-scale">${ticks}</div>
@@ -1906,18 +1936,21 @@ function renderWaterColumnDemo(demo) {
           <i style="height:${columnHeight}%"></i>
         </div>
         <div class="manometer-reading">
-          <span>Altura equivalente</span>
+          <span>${t("Altura equivalente", "Equivalent height")}</span>
           <strong>${pressure} cm</strong>
         </div>
       </div>
     </div>
     <label class="physics-range">
-      <span>Presión aplicada <b>${pressure} cmH2O</b></span>
+      <span>${t("Presión aplicada", "Applied pressure")} <b>${pressure} cmH2O</b></span>
       <input type="range" min="0" max="50" value="${pressure}" data-demo-control="waterPressure" />
     </label>
     <div class="physics-principle">
-      <strong>Relación docente</strong>
-      <p>Una presión de ${pressure} cmH2O puede sostener una columna de agua de ${pressure} cm. El transductor moderno convierte esa presión en señal eléctrica, pero conserva la misma unidad.</p>
+      <strong>${t("Relación docente", "Teaching relationship")}</strong>
+      <p>${t(
+        `Una presión de ${pressure} cmH2O puede sostener una columna de agua de ${pressure} cm. El transductor moderno convierte esa presión en señal eléctrica, pero conserva la misma unidad.`,
+        `A pressure of ${pressure} cmH2O can support a water column of ${pressure} cm. A modern transducer converts that pressure into an electrical signal but keeps the same unit.`
+      )}</p>
     </div>
   `;
 }
@@ -1929,20 +1962,20 @@ function renderZeroAndLevelDemo(demo) {
   const measuredOffset = hydrostaticOffset + zeroOffset;
   const sensorTop = clamp(50 - height * 1.15, 12, 88);
   const heightDescription = height === 0
-    ? "al nivel de la referencia"
-    : `${Math.abs(height)} cm ${height > 0 ? "por encima" : "por debajo"}`;
+    ? t("al nivel de la referencia", "at the reference level")
+    : `${Math.abs(height)} cm ${height > 0 ? t("por encima", "above") : t("por debajo", "below")}`;
   const status = Math.abs(height) <= 1 && zeroOffset === 0
-    ? "Referencia correcta"
+    ? t("Referencia correcta", "Correct reference")
     : measuredOffset > 0
-      ? `Lectura artificial +${measuredOffset} cmH2O`
+      ? `${t("Lectura artificial", "Artificial reading")} +${measuredOffset} cmH2O`
       : measuredOffset < 0
-        ? `Lectura artificial ${measuredOffset} cmH2O`
-        : "Los errores se cancelan por azar";
+        ? `${t("Lectura artificial", "Artificial reading")} ${measuredOffset} cmH2O`
+        : t("Los errores se cancelan por azar", "The errors cancel out by chance");
 
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio de referencia</p>
+        <p class="overline">${t("Laboratorio de referencia", "Reference lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
@@ -1951,37 +1984,37 @@ function renderZeroAndLevelDemo(demo) {
       <div class="leveling-stage" style="--sensor-top:${sensorTop}%">
         <div class="body-reference" aria-hidden="true">
           <div class="bladder-symbol"><i></i></div>
-          <span class="pubic-reference">borde superior de la sínfisis del pubis</span>
+          <span class="pubic-reference">${t("borde superior de la sínfisis del pubis", "upper border of the pubic symphysis")}</span>
           <span class="reference-line"></span>
         </div>
         <div class="transducer-symbol">
           <i></i>
-          <strong>Transductor</strong>
+          <strong>${t("Transductor", "Transducer")}</strong>
           <span>${heightDescription}</span>
         </div>
         <span class="level-connector" aria-hidden="true"></span>
       </div>
       <div class="leveling-readout">
-        <span>Desplazamiento por altura</span>
+        <span>${t("Desplazamiento por altura", "Height offset")}</span>
         <strong>${hydrostaticOffset > 0 ? "+" : ""}${hydrostaticOffset} cmH2O</strong>
-        <span>Error añadido al hacer cero</span>
+        <span>${t("Error añadido al hacer cero", "Error added when zeroing")}</span>
         <strong>${zeroOffset > 0 ? "+" : ""}${zeroOffset} cmH2O</strong>
-        <div><span>Resultado cualitativo</span><b>${status}</b></div>
+        <div><span>${t("Resultado cualitativo", "Qualitative result")}</span><b>${status}</b></div>
       </div>
     </div>
     <div class="physics-controls">
       <label class="physics-range">
-        <span>Altura del transductor <b>${heightDescription}</b></span>
+        <span>${t("Altura del transductor", "Transducer height")} <b>${heightDescription}</b></span>
         <input type="range" min="-30" max="30" value="${height}" data-demo-control="transducerHeight" />
       </label>
       <label class="physics-range">
-        <span>Error de cero <b>${zeroOffset > 0 ? "+" : ""}${zeroOffset} cmH2O</b></span>
+        <span>${t("Error de cero", "Zero error")} <b>${zeroOffset > 0 ? "+" : ""}${zeroOffset} cmH2O</b></span>
         <input type="range" min="-15" max="15" value="${zeroOffset}" data-demo-control="zeroOffset" />
       </label>
     </div>
     <div class="physics-principle warning">
-      <strong>Cero y nivel no son lo mismo</strong>
-      <p>El cero define la referencia atmosférica. La nivelación controla la presión hidrostática añadida por la altura. Deben verificarse por separado.</p>
+      <strong>${t("Cero y nivel no son lo mismo", "Zero and reference height are not the same")}</strong>
+      <p>${t("El cero define la referencia atmosférica. La nivelación controla la presión hidrostática añadida por la altura. Deben verificarse por separado.", "Zeroing sets the atmospheric reference. The reference height controls the hydrostatic pressure added by height. Each must be checked separately.")}</p>
     </div>
   `;
 }
@@ -1995,20 +2028,20 @@ function renderPressureTransmissionDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio de transmisión</p>
+        <p class="overline">${t("Laboratorio de transmisión", "Transmission lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
-    <div class="demo-tabs" aria-label="Condición de la línea">
+    <div class="demo-tabs" aria-label="${t("Condición de la línea", "Line condition")}">
       ${Object.entries(transmissionPatterns)
         .map(([key, item]) => `<button type="button" class="${key === patternKey ? "active" : ""}" aria-pressed="${key === patternKey}" data-transmission-pattern="${key}">${item.label}</button>`)
         .join("")}
     </div>
     <div class="transmission-lab ${patternKey}" aria-live="polite">
       <div class="transmission-source">
-        <span>Evento en el paciente</span>
-        <strong>Tos breve</strong>
+        <span>${t("Evento en el paciente", "Event in the patient")}</span>
+        <strong>${t("Tos breve", "Brief cough")}</strong>
         <i></i>
       </div>
       <div class="transmission-line">
@@ -2019,11 +2052,11 @@ function renderPressureTransmissionDemo(demo) {
         <small>${pattern.issue}</small>
       </div>
       <div class="transducer-box">
-        <span>Transductor</span>
+        <span>${t("Transductor", "Transducer")}</span>
         <i></i>
       </div>
       <div class="transmission-monitor">
-        <span>Señal recibida</span>
+        <span>${t("Señal recibida", "Received signal")}</span>
         <svg viewBox="0 0 280 92" role="img" aria-label="${pattern.status}">
           <line x1="8" y1="72" x2="272" y2="72"></line>
           <path d="${pattern.path}"></path>
@@ -2031,13 +2064,13 @@ function renderPressureTransmissionDemo(demo) {
       </div>
     </div>
     <div class="transmission-reading">
-      <div><span>Estado</span><strong>${pattern.status}</strong></div>
-      <div><span>Respuesta</span><strong>${pattern.response}</strong></div>
+      <div><span>${t("Estado", "Status")}</span><strong>${pattern.status}</strong></div>
+      <div><span>${t("Respuesta", "Response")}</span><strong>${pattern.response}</strong></div>
       <p>${pattern.reading}</p>
     </div>
     <div class="physics-principle">
-      <strong>Regla de control</strong>
-      <p>Una señal plana, pequeña o lenta solo puede interpretarse después de demostrar que el canal transmite correctamente.</p>
+      <strong>${t("Regla de control", "Control rule")}</strong>
+      <p>${t("Una señal plana, pequeña o lenta solo puede interpretarse después de demostrar que el canal transmite correctamente.", "A flat, small, or slow signal can be interpreted only after showing that the channel transmits correctly.")}</p>
     </div>
   `;
 }
@@ -2051,38 +2084,38 @@ function renderPressureEquationDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio de señales</p>
+        <p class="overline">${t("Laboratorio de señales", "Signals lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
-    <div class="demo-tabs" aria-label="Escenarios sintéticos de presión">
+    <div class="demo-tabs" aria-label="${t("Escenarios sintéticos de presión", "Synthetic pressure scenarios")}">
       ${Object.entries(pressurePatterns)
         .map(([key, item]) => `<button type="button" class="${key === patternKey ? "active" : ""}" aria-pressed="${key === patternKey}" data-pressure-pattern="${key}">${item.label}</button>`)
         .join("")}
     </div>
-    <div class="pressure-equation-demo" aria-label="Cálculo de Pdet">
+    <div class="pressure-equation-demo" aria-label="${t("Cálculo de Pdet", "Pdet calculation")}">
       <div class="pressure-channel pves">
-        <span>Pves · medida</span>
+        <span>Pves · ${t("medida", "measured")}</span>
         <strong>${pattern.pves} <small>cmH2O</small></strong>
         <i style="--bar:${widthFor(pattern.pves)}%"></i>
       </div>
       <b class="equation-operator">−</b>
       <div class="pressure-channel pabd">
-        <span>Pabd · medida</span>
+        <span>Pabd · ${t("medida", "measured")}</span>
         <strong>${pattern.pabd} <small>cmH2O</small></strong>
         <i style="--bar:${widthFor(pattern.pabd)}%"></i>
       </div>
       <b class="equation-operator">=</b>
       <div class="pressure-channel pdet ${pdet < 0 ? "negative" : ""}">
-        <span>Pdet · derivada</span>
+        <span>Pdet · ${t("derivada", "derived")}</span>
         <strong>${pdet} <small>cmH2O</small></strong>
         <i style="--bar:${widthFor(pdet)}%"></i>
       </div>
     </div>
-    <div class="measurement-legend" aria-label="Tipo de señal">
-      <span><i class="measured"></i><b>Pves y Pabd</b> son señales medidas</span>
-      <span><i class="derived"></i><b>Pdet</b> se calcula a partir de ambas</span>
+    <div class="measurement-legend" aria-label="${t("Tipo de señal", "Signal type")}">
+      <span><i class="measured"></i>${t("<b>Pves y Pabd</b> son señales medidas", "<b>Pves and Pabd</b> are measured signals")}</span>
+      <span><i class="derived"></i>${t("<b>Pdet</b> se calcula a partir de ambas", "<b>Pdet</b> is calculated from both")}</span>
     </div>
     <div class="demo-reading" aria-live="polite">
       <strong>${pattern.title}</strong>
@@ -2118,37 +2151,37 @@ function renderArtifactDetectiveDemo(demo) {
   return `
     <div class="visual-demo-head">
       <div>
-        <p class="overline">Laboratorio técnico</p>
+        <p class="overline">${t("Laboratorio técnico", "Technical lab")}</p>
         <h4>${demo.title}</h4>
       </div>
       <span>${demo.subtitle}</span>
     </div>
-    <div class="demo-tabs" aria-label="Patrones para comparar con la referencia confiable">
+    <div class="demo-tabs" aria-label="${t("Patrones para comparar con la referencia confiable", "Patterns to compare with the reliable reference")}">
       ${comparisonPatterns
         .map(([key, item]) => `<button type="button" class="${key === patternKey ? "active" : ""}" aria-pressed="${key === patternKey}" data-artifact-pattern="${key}">${item.label}</button>`)
         .join("")}
     </div>
-    <div class="artifact-comparison" aria-label="Comparación simultánea de señales">
+    <div class="artifact-comparison" aria-label="${t("Comparación simultánea de señales", "Side-by-side signal comparison")}">
       <article class="artifact-compare-card reference">
-        <header><span>Referencia confiable</span><strong>${reference.label}</strong></header>
+        <header><span>${t("Referencia confiable", "Reliable reference")}</span><strong>${reference.label}</strong></header>
         <div class="artifact-detective-demo">${artifactTraceMarkup(reference, "reference")}</div>
         <p>${reference.clue}</p>
       </article>
       <article class="artifact-compare-card comparison">
-        <header><span>Patrón a revisar</span><strong>${pattern.label}</strong></header>
+        <header><span>${t("Patrón a revisar", "Pattern to review")}</span><strong>${pattern.label}</strong></header>
         <div class="artifact-detective-demo">${artifactTraceMarkup(pattern, patternKey)}</div>
         <p>${pattern.clue}</p>
       </article>
     </div>
-    <div class="artifact-route" aria-label="Secuencia de control técnico">
-      <span><b>1</b> Comparar canales</span>
-      <span><b>2</b> Relacionar el evento</span>
-      <span><b>3</b> Verificar antes de concluir</span>
+    <div class="artifact-route" aria-label="${t("Secuencia de control técnico", "Technical check sequence")}">
+      <span><b>1</b> ${t("Comparar canales", "Compare channels")}</span>
+      <span><b>2</b> ${t("Relacionar el evento", "Relate the event")}</span>
+      <span><b>3</b> ${t("Verificar antes de concluir", "Verify before concluding")}</span>
     </div>
     <div class="artifact-analysis" aria-live="polite">
-      <div><span>Lectura de señal</span><strong class="artifact-status">${pattern.status}</strong><p>${pattern.clue}</p></div>
-      <div><span>Primero verificar</span><p>${pattern.check}</p></div>
-      <div><span>Límite</span><p>${pattern.limit}</p></div>
+      <div><span>${t("Lectura de señal", "Signal reading")}</span><strong class="artifact-status">${pattern.status}</strong><p>${pattern.clue}</p></div>
+      <div><span>${t("Primero verificar", "Verify first")}</span><p>${pattern.check}</p></div>
+      <div><span>${t("Límite", "Limit")}</span><p>${pattern.limit}</p></div>
     </div>
   `;
 }
@@ -2305,7 +2338,7 @@ function bindDemoControls() {
 }
 
 function activeLabDemoId() {
-  const options = chapterLabDemos[state.chapter] || [{ id: chapters[state.chapter].labId, label: "Laboratorio" }];
+  const options = chapterLabDemos[state.chapter] || [{ id: chapters[state.chapter].labId, label: t("Laboratorio", "Lab") }];
   const selected = state.labDemo[state.chapter];
   return options.some((option) => option.id === selected) ? selected : options[0].id;
 }
@@ -2349,7 +2382,7 @@ function renderVisualDemo(demoId = activeLabDemoId()) {
   const labOptions = chapterLabDemos[state.chapter] || [];
   state.labDemo[state.chapter] = demoId;
   const labSelector = labOptions.length > 1
-    ? `<div class="lab-concept-tabs" role="tablist" aria-label="Conceptos interactivos del capítulo">
+    ? `<div class="lab-concept-tabs" role="tablist" aria-label="${t("Conceptos interactivos del capítulo", "Interactive chapter concepts")}">
         ${labOptions
           .map((option) => `<button type="button" class="${option.id === demoId ? "active" : ""}" aria-selected="${option.id === demoId}" data-lab-demo="${option.id}">${option.label}</button>`)
           .join("")}
@@ -2408,33 +2441,33 @@ function renderChallenge() {
   const dotsMarkup = challenges
     .map((_, challengeIndex) => {
       const answered = savedAnswers[challengeIndex] !== undefined;
-      return `<button type="button" class="${challengeIndex === index ? "active" : ""} ${answered ? "answered" : ""}" data-challenge-index="${challengeIndex}" aria-label="Abrir ejemplo ${challengeIndex + 1}" aria-current="${challengeIndex === index ? "step" : "false"}">${challengeIndex + 1}</button>`;
+      return `<button type="button" class="${challengeIndex === index ? "active" : ""} ${answered ? "answered" : ""}" data-challenge-index="${challengeIndex}" aria-label="${t("Abrir ejemplo", "Open example")} ${challengeIndex + 1}" aria-current="${challengeIndex === index ? "step" : "false"}">${challengeIndex + 1}</button>`;
     })
     .join("");
 
   els.challengeLab.innerHTML = `
     <header class="challenge-head">
       <div>
-        <p class="overline">Ejemplo interactivo · ${escapeHtml(challenge.tag)}</p>
+        <p class="overline">${t("Ejemplo interactivo", "Interactive example")} · ${escapeHtml(challenge.tag)}</p>
         <h4>${escapeHtml(challenge.title)}</h4>
       </div>
-      <span>${answeredCount} de ${challenges.length} resueltos</span>
+      <span>${t(`${answeredCount} de ${challenges.length} resueltos`, `${answeredCount} of ${challenges.length} solved`)}</span>
     </header>
-    <div class="challenge-evidence" aria-label="Datos del ejemplo">${evidenceMarkup}</div>
+    <div class="challenge-evidence" aria-label="${t("Datos del ejemplo", "Example data")}">${evidenceMarkup}</div>
     <p class="challenge-prompt">${escapeHtml(challenge.prompt)}</p>
     <div class="challenge-answers">${answersMarkup}</div>
     ${reasoningStepBadgeMarkup(challengeStepId, hasSelection, Boolean(selectedAnswer?.[1]))}
     <div class="challenge-feedback-row">
       <div class="challenge-feedback ${hasSelection ? (selectedAnswer[1] ? "good" : "warn") : ""}" aria-live="polite">
-        ${hasSelection ? escapeHtml(selectedAnswer[2]) : "Elige la lectura más prudente. Recibirás retroalimentación inmediata."}
+        ${hasSelection ? escapeHtml(selectedAnswer[2]) : t("Elige la lectura más prudente. Recibirás retroalimentación inmediata.", "Choose the most prudent reading. You will get immediate feedback.")}
       </div>
-      ${hasSelection ? '<button type="button" class="secondary-action challenge-reset" data-challenge-reset>Reiniciar respuesta</button>' : ""}
+      ${hasSelection ? `<button type="button" class="secondary-action challenge-reset" data-challenge-reset>${t("Reiniciar respuesta", "Reset answer")}</button>` : ""}
     </div>
     <footer class="challenge-nav">
-      <button type="button" class="challenge-arrow" data-challenge-nav="previous" aria-label="Ejemplo anterior" title="Ejemplo anterior">‹</button>
-      <div class="challenge-dots" aria-label="Navegación de ejemplos">${dotsMarkup}</div>
-      <span>Ejemplo ${index + 1} de ${challenges.length}</span>
-      <button type="button" class="challenge-arrow" data-challenge-nav="next" aria-label="Ejemplo siguiente" title="Ejemplo siguiente">›</button>
+      <button type="button" class="challenge-arrow" data-challenge-nav="previous" aria-label="${t("Ejemplo anterior", "Previous example")}" title="${t("Ejemplo anterior", "Previous example")}">‹</button>
+      <div class="challenge-dots" aria-label="${t("Navegación de ejemplos", "Example navigation")}">${dotsMarkup}</div>
+      <span>${t(`Ejemplo ${index + 1} de ${challenges.length}`, `Example ${index + 1} of ${challenges.length}`)}</span>
+      <button type="button" class="challenge-arrow" data-challenge-nav="next" aria-label="${t("Ejemplo siguiente", "Next example")}" title="${t("Ejemplo siguiente", "Next example")}">›</button>
     </footer>
   `;
 
@@ -2541,14 +2574,14 @@ function activePracticeCase() {
 function renderTraceEventCard() {
   const scenario = activePracticeCase();
   const event = scenario.event;
-  const difficultyLabel = scenario.difficulty === "basic" ? "Nivel básico" : "Nivel intermedio";
+  const difficultyLabel = scenario.difficulty === "basic" ? t("Nivel básico", "Basic level") : t("Nivel intermedio", "Intermediate level");
   els.traceEventCard.innerHTML = `
     <div class="trace-event-figure ${event.type}">
       ${eventFigure(event.type)}
     </div>
     <div class="trace-event-copy">
       <div class="trace-case-meta">
-        <span>${scenario.synthetic ? "Caso sintético" : "Caso clínico gobernado"}</span>
+        <span>${scenario.synthetic ? t("Caso sintético", "Synthetic case") : t("Caso clínico gobernado", "Governed clinical case")}</span>
         <span>${difficultyLabel}</span>
       </div>
       <p class="overline">${event.label}</p>
@@ -2559,8 +2592,24 @@ function renderTraceEventCard() {
   `;
 }
 
-function pathFromPoints(points) {
-  return points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
+const TRACE_LANE_SOURCE = { pves: 214, pabd: 270, pdet: 330, flow: 398, volume: 426, emg: 430 };
+const TRACE_LANE_TARGET = { pves: 112, pabd: 192, pdet: 272, flow: 352, volume: 432, emg: 432 };
+const TRACE_SCALE = 1;
+
+function pathFromPoints(points, channel) {
+  return points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x.toFixed(1)} ${mapChannelY(channel, point.y).toFixed(1)}`).join(" ");
+}
+
+function isCompactTrace() {
+  return window.matchMedia("(max-width: 720px)").matches;
+}
+
+function mapChannelY(channel, y) {
+  if (!isCompactTrace()) return y;
+  const source = TRACE_LANE_SOURCE[channel];
+  const target = TRACE_LANE_TARGET[channel];
+  if (source == null || target == null) return y;
+  return target + (y - source) * TRACE_SCALE;
 }
 
 function activeTraceProfile() {
@@ -2609,6 +2658,10 @@ function isVoidingPattern(pattern) {
 
 function scenarioHasFocalEvent(scenario = activePracticeCase()) {
   return !["storage", "inhibitedVoiding"].includes(scenario.pattern);
+}
+
+function isReportedSensationCase(scenario = activePracticeCase()) {
+  return scenario?.traceChallenge === false && Boolean(scenario?.sensationReport);
 }
 
 function makeData() {
@@ -2726,7 +2779,7 @@ function makeData() {
 function traceCursorMarkup() {
   return `
     <g class="trace-cursor" id="traceCursorGroup" aria-hidden="true">
-      <line class="trace-cursor-line" x1="0" y1="74" x2="0" y2="432" />
+      <line class="trace-cursor-line" x1="0" y1="${(isCompactTrace() ? 28 : 74).toFixed(1)}" x2="0" y2="${(isCompactTrace() ? 452 : 432).toFixed(1)}" />
       <circle class="trace-cursor-dot pves" data-cursor-layer="pves" r="6" />
       <circle class="trace-cursor-dot pabd" data-cursor-layer="pabd" r="6" />
       <circle class="trace-cursor-dot pdet" data-cursor-layer="pdet" r="6" />
@@ -2752,12 +2805,12 @@ function updateTraceInspector(position = traceInspectionPosition) {
   if (cursorGroup) cursorGroup.style.opacity = challengePending ? "0" : "1";
 
   if (challengePending) {
-    els.traceScrubber.setAttribute("aria-valuetext", "Inspector pausado durante el reto");
+    els.traceScrubber.setAttribute("aria-valuetext", t("Inspector pausado durante el reto", "Inspector paused during the challenge"));
     els.traceInspector.className = "trace-inspector locked";
     els.traceInspector.innerHTML = `
-      <span>Reto activo</span>
-      <strong>Inspector pausado</strong>
-      <p>Marca primero el evento. Después podrás recorrer las señales sin ocultar la guía.</p>
+      <span>${t("Reto activo", "Active challenge")}</span>
+      <strong>${t("Inspector pausado", "Inspector paused")}</strong>
+      <p>${t("Marca primero el evento. Después podrás recorrer las señales sin ocultar la guía.", "Mark the event first. Then you can move through the signals without hiding the guide.")}</p>
     `;
     return;
   }
@@ -2766,16 +2819,20 @@ function updateTraceInspector(position = traceInspectionPosition) {
   const index = clamp(Math.round(traceInspectionPosition * 150), 0, 150);
   const x = data.pves[index].x;
   const focal = scenarioHasFocalEvent(scenario);
-  const eventMoment = !focal
-    ? "sin evento focal definido"
+  const eventMoment = scenario.sensationReport
+    ? (traceInspectionPosition >= profile.start && traceInspectionPosition <= profile.end
+      ? t("urgencia referida, sin ascenso de Pdet", "reported urgency, without a Pdet rise")
+      : t("fuera de la marca de urgencia referida", "outside the reported-urgency mark"))
+    : !focal
+    ? t("sin evento focal definido", "no defined focal event")
     : traceInspectionPosition < profile.start
-      ? "antes del evento"
+      ? t("antes del evento", "before the event")
       : traceInspectionPosition <= profile.end
-        ? "durante el evento"
-        : "después del evento";
+        ? t("durante el evento", "during the event")
+        : t("después del evento", "after the event");
   const phase = isVoidingPattern(scenario.pattern)
-    ? (traceInspectionPosition < profile.start ? "almacenamiento" : "vaciado")
-    : "almacenamiento / registro";
+    ? (traceInspectionPosition < profile.start ? t("almacenamiento", "storage") : t("vaciado", "voiding"))
+    : t("almacenamiento / registro", "storage / recording");
   const values = {
     pves: 214 - data.pves[index].y,
     pabd: 270 - data.pabd[index].y,
@@ -2788,8 +2845,11 @@ function updateTraceInspector(position = traceInspectionPosition) {
     if (!dot) return;
     const sourceLayer = layer === "context" ? (showEmg ? "emg" : "volume") : layer;
     dot.setAttribute("cx", String(x));
-    dot.setAttribute("cy", String(data[sourceLayer][index].y));
-    const layerVisible = sourceLayer === "volume" || Boolean(state.layers[sourceLayer]);
+    dot.setAttribute("cy", String(mapChannelY(sourceLayer, data[sourceLayer][index].y)));
+    if (layer === "context") {
+      dot.style.fill = showEmg ? "var(--trace-emg)" : "var(--trace-vinf)";
+    }
+    const layerVisible = Boolean(state.layers[sourceLayer]);
     dot.style.opacity = layerVisible ? "1" : "0";
   });
   const cursorLine = els.traceSvg.querySelector(".trace-cursor-line");
@@ -2799,11 +2859,11 @@ function updateTraceInspector(position = traceInspectionPosition) {
   }
 
   const percent = Math.round(traceInspectionPosition * 100);
-  els.traceScrubber.setAttribute("aria-valuetext", `${percent}% del registro, ${eventMoment}`);
+  els.traceScrubber.setAttribute("aria-valuetext", t(`${percent}% del registro, ${eventMoment}`, `${percent}% of the recording, ${eventMoment}`));
   els.traceInspector.className = "trace-inspector";
   els.traceInspector.innerHTML = `
     <div class="trace-inspector-context">
-      <span>${percent}% del registro</span>
+      <span>${t(`${percent}% del registro`, `${percent}% of the recording`)}</span>
       <strong>${phase}</strong>
       <small>${eventMoment}</small>
     </div>
@@ -2811,27 +2871,47 @@ function updateTraceInspector(position = traceInspectionPosition) {
       <div class="pves"><dt>Pves</dt><dd>${signedRelative(values.pves)}</dd></div>
       <div class="pabd"><dt>Pabd</dt><dd>${signedRelative(values.pabd)}</dd></div>
       <div class="pdet"><dt>Pdet</dt><dd>${signedRelative(values.pdet)}</dd></div>
-      <div class="flow"><dt>Flujo</dt><dd>${signedRelative(values.flow)}</dd></div>
+      <div class="flow"><dt>${t("Flujo", "Flow")}</dt><dd>${signedRelative(values.flow)}</dd></div>
     </dl>
-    <p>Desviaciones visuales relativas; no son valores clínicos.</p>
+    <p>${t("Desviaciones visuales relativas; no son valores clínicos.", "Relative visual deviations; not clinical values.")}</p>
   `;
 }
 
 function renderTraceAccessibility(data, scenario, profile) {
   if (!els.traceTextSummary || !els.traceDataTable) return;
-  const eventDescription = scenarioHasFocalEvent(scenario)
-    ? `El evento docente “${scenario.eventLabel}” ocupa aproximadamente del ${Math.round(profile.start * 100)}% al ${Math.round(profile.end * 100)}% del registro.`
-    : "Este caso presenta un comportamiento global y no exige inventar un evento focal.";
+  const startPercent = Math.round(profile.start * 100);
+  const endPercent = Math.round(profile.end * 100);
+  const eventDescription = scenario.sensationReport
+    ? t(
+      `Hay una marca visible: “${scenario.sensationReport}”. En ese punto Pdet permanece estable; la urgencia es una sensación referida y el trazado no muestra un ascenso detrusoriano concurrente.`,
+      `There is a visible mark: “${scenario.sensationReport}”. At that point Pdet stays stable; urgency is a reported sensation and the tracing does not show a concurrent detrusor rise.`
+    )
+    : scenarioHasFocalEvent(scenario)
+    ? t(
+      `El evento docente “${scenario.eventLabel}” ocupa aproximadamente del ${startPercent}% al ${endPercent}% del registro.`,
+      `The teaching event “${scenario.eventLabel}” spans roughly ${startPercent}% to ${endPercent}% of the recording.`
+    )
+    : t(
+      "Este caso presenta un comportamiento global y no exige inventar un evento focal.",
+      "This case shows a global behavior and does not require inventing a focal event."
+    );
   els.traceTextSummary.textContent =
-    `Trazado sintético, no perteneciente a un paciente. ${scenario.event.reading} ${eventDescription} `
-    + "Pves usa línea continua, Pabd línea discontinua, Pdet punto-raya y flujo línea punteada. "
-    + "La tabla expresa desviaciones visuales relativas respecto de la línea de base; no son valores clínicos.";
+    `${t("Trazado sintético, no perteneciente a un paciente.", "Synthetic tracing, not from a patient.")} ${scenario.event.reading} ${eventDescription} `
+    + t(
+      "Pves es línea continua, Pabd discontinua, Pdet continua y más gruesa, flujo punto y raya, volumen punteado y EMG continua fina. Cada canal conserva su nombre. ",
+      "Pves is a solid line, Pabd dashed, Pdet solid and thicker, flow dash-dot, volume dotted, and EMG thin solid. Each channel keeps its name. "
+    )
+    + t(
+      "La tabla expresa desviaciones visuales relativas respecto de la línea de base; no son valores clínicos.",
+      "The table shows relative visual deviations from baseline; they are not clinical values."
+    );
 
   const sampleIndexes = [0, 30, 60, 90, 120, 150];
   els.traceDataTable.innerHTML = sampleIndexes
     .map((index) => {
       const t = index / 150;
-      const inEvent = scenarioHasFocalEvent(scenario) && t >= profile.start && t <= profile.end;
+      const inSensation = scenario.sensationReport && t >= profile.start && t <= profile.end;
+      const inEvent = !inSensation && scenarioHasFocalEvent(scenario) && t >= profile.start && t <= profile.end;
       const relative = {
         pves: Math.round(214 - data.pves[index].y),
         pabd: Math.round(270 - data.pabd[index].y),
@@ -2845,17 +2925,74 @@ function renderTraceAccessibility(data, scenario, profile) {
           <td>${relative.pabd}</td>
           <td>${relative.pdet}</td>
           <td>${relative.flow}</td>
-          <td>${inEvent ? escapeHtml(scenario.eventLabel) : "—"}</td>
+          <td>${inSensation ? escapeHtml(scenario.sensationReport) : inEvent ? escapeHtml(scenario.eventLabel) : "—"}</td>
         </tr>
       `;
     })
     .join("");
 }
 
+function eventBandMarkup(startX, width, tone) {
+  const top = isCompactTrace() ? 28 : 74;
+  const bottom = isCompactTrace() ? 452 : 414;
+  const klass = tone === "warn" ? "event-band warn" : "event-band";
+  return `<rect class="${klass}" x="${startX}" y="${top.toFixed(1)}" width="${width}" height="${Math.max(8, bottom - top).toFixed(1)}" rx="8" />`;
+}
+
+function eventLabelMarkup(label, anchorX) {
+  const text = escapeHtml(label);
+  const estimated = Math.max(48, String(label).length * 9.4);
+  const x = Math.max(78, Math.min(Number(anchorX) || 78, 1004 - estimated));
+  return `<text class="event-label" x="${Math.round(x)}" y="63">${text}</text>`;
+}
+
+function renderTraceChrome(scenario, showEmg) {
+  const lanes = [
+    ["Pves", "pves", 218],
+    ["Pabd", "pabd", 272],
+    ["Pdet", "pdet", 331],
+    [t("Flujo", "Flow"), "flow", 402],
+    [showEmg ? "EMG" : "Vol", showEmg ? "emg" : "volume", 434]
+  ];
+  if (els.traceYLabels) {
+    els.traceYLabels.innerHTML = lanes
+      .map(
+        ([text, layer, y]) =>
+          `<span class="trace-y-label ${layer}" style="top:${((mapChannelY(layer, TRACE_LANE_SOURCE[layer]) / 488) * 100).toFixed(2)}%">${text}</span>`
+      )
+      .join("");
+  }
+  if (els.traceEventCaption) {
+    const leak = ["leak", "detrusorLeak", "pressureLeak"].includes(scenario.pattern);
+    els.traceEventCaption.textContent = scenario.sensationReport
+      ? scenario.sensationReport
+      : leak ? `${scenario.eventLabel}. ${t("Fuga observada.", "Observed leakage.")}` : scenario.eventLabel;
+  }
+  els.traceSvg.closest(".trace-canvas")?.classList.toggle("has-sensation-note", Boolean(scenario.sensationReport));
+}
+
+function sensationAnnotationMarkup() {
+  const scenario = activePracticeCase();
+  if (!scenario?.sensationReport) return "";
+  const profile = activeTraceProfile();
+  const x = Math.round(78 + profile.start * 900);
+  const top = isCompactTrace() ? 28 : 74;
+  const bottom = isCompactTrace() ? 440 : 432;
+  const estimated = Math.ceil(String(scenario.sensationReport).length * 7.6);
+  const labelX = Math.max(86, Math.min(x + 8, 1036 - estimated));
+  const labelY = isCompactTrace() ? 22 : 56;
+  return `
+    <line class="sensation-tick" x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" />
+    <circle class="sensation-tick-head" cx="${x}" cy="${top}" r="4.5" />
+    <text class="sensation-label" x="${labelX}" y="${labelY}">${escapeHtml(scenario.sensationReport)}</text>
+  `;
+}
+
 function eventMarkup() {
   const challengePending = traceChallengeIsCurrent() && state.traceChallenge.verdict === null;
   if (!state.layers.events || challengePending) return "";
   const scenario = activePracticeCase();
+  if (scenario.sensationReport) return "";
   const pattern = scenario.pattern;
   const profile = activeTraceProfile();
   const startX = Math.round(78 + profile.start * 900);
@@ -2863,55 +3000,55 @@ function eventMarkup() {
   const width = Math.max(56, endX - startX);
   const labelX = startX + 6;
   if (pattern === "inhibitedVoiding") {
-    return `<text class="event-label" x="${labelX}" y="63">${scenario.eventLabel}</text>`;
+    return eventLabelMarkup(scenario.eventLabel, labelX);
   }
 
   if (pattern === "cough" || pattern === "flatPabd") {
     return `
-      <rect class="event-band warn" x="${startX}" y="74" width="${width}" height="340" rx="8" />
-      <text class="event-label" x="${labelX}" y="63">${scenario.eventLabel}</text>
+      ${eventBandMarkup(startX, width, "warn")}
+      ${eventLabelMarkup(scenario.eventLabel, labelX)}
     `;
   }
 
   if (isVoidingPattern(pattern)) {
     return `
-      <rect class="event-band" x="${startX}" y="74" width="${width}" height="340" rx="8" />
-      <text class="event-label" x="${labelX}" y="63">${scenario.eventLabel}</text>
+      ${eventBandMarkup(startX, width)}
+      ${eventLabelMarkup(scenario.eventLabel, labelX)}
     `;
   }
 
   if (pattern === "abdominal") {
     return `
-      <rect class="event-band warn" x="${startX}" y="74" width="${width}" height="340" rx="8" />
-      <text class="event-label" x="${labelX}" y="63">${scenario.eventLabel}</text>
+      ${eventBandMarkup(startX, width, "warn")}
+      ${eventLabelMarkup(scenario.eventLabel, labelX)}
     `;
   }
 
   if (["signal", "hydrostaticShift", "bubbleDamping", "zeroError"].includes(pattern)) {
     return `
-      <rect class="event-band warn" x="${startX}" y="74" width="${width}" height="340" rx="8" />
-      <text class="event-label" x="${labelX}" y="63">${scenario.eventLabel}</text>
+      ${eventBandMarkup(startX, width, "warn")}
+      ${eventLabelMarkup(scenario.eventLabel, labelX)}
     `;
   }
 
   if (pattern === "baselineShift") {
     return `
-      <rect class="event-band warn" x="${startX}" y="74" width="${width}" height="340" rx="8" />
-      <text class="event-label" x="${labelX}" y="63">${scenario.eventLabel}</text>
+      ${eventBandMarkup(startX, width, "warn")}
+      ${eventLabelMarkup(scenario.eventLabel, labelX)}
     `;
   }
 
   if (pattern === "detrusorStorage") {
     return `
-      <rect class="event-band warn" x="${startX}" y="74" width="${width}" height="340" rx="8" />
-      <text class="event-label" x="${labelX}" y="63">${scenario.eventLabel}</text>
+      ${eventBandMarkup(startX, width, "warn")}
+      ${eventLabelMarkup(scenario.eventLabel, labelX)}
     `;
   }
 
   if (pattern === "lowCompliance") {
     return `
-      <rect class="event-band warn" x="${startX}" y="74" width="${width}" height="340" rx="8" />
-      <text class="event-label" x="${labelX}" y="63">${scenario.eventLabel}</text>
+      ${eventBandMarkup(startX, width, "warn")}
+      ${eventLabelMarkup(scenario.eventLabel, labelX)}
     `;
   }
 
@@ -2922,16 +3059,16 @@ function eventMarkup() {
         ? Math.round(78 + (profile.start + (profile.leakDelay || 0.07)) * 900)
         : Math.round(startX + width * 0.62);
     return `
-      <rect class="event-band warn" x="${startX}" y="74" width="${width}" height="340" rx="8" />
-      <text class="event-label" x="${labelX}" y="63">${scenario.eventLabel}</text>
-      <path class="leak-drop" d="M${dropX} 355 C${dropX - 12} 369 ${dropX - 18} 380 ${dropX - 18} 391 C${dropX - 18} 409 ${dropX - 3} 420 ${dropX + 12} 410 C${dropX + 29} 398 ${dropX + 23} 377 ${dropX} 355 Z" />
-      <text class="event-label leak-text" x="${dropX + 25}" y="390">fuga observada</text>
+      ${eventBandMarkup(startX, width, "warn")}
+      ${eventLabelMarkup(scenario.eventLabel, labelX)}
+      <path class="leak-drop" d="M${dropX} ${mapChannelY("flow", 355).toFixed(1)} C${dropX - 12} ${mapChannelY("flow", 369).toFixed(1)} ${dropX - 18} ${mapChannelY("flow", 380).toFixed(1)} ${dropX - 18} ${mapChannelY("flow", 391).toFixed(1)} C${dropX - 18} ${mapChannelY("flow", 409).toFixed(1)} ${dropX - 3} ${mapChannelY("flow", 420).toFixed(1)} ${dropX + 12} ${mapChannelY("flow", 410).toFixed(1)} C${dropX + 29} ${mapChannelY("flow", 398).toFixed(1)} ${dropX + 23} ${mapChannelY("flow", 377).toFixed(1)} ${dropX} ${mapChannelY("flow", 355).toFixed(1)} Z" />
+      <text class="event-label leak-text" x="${dropX + 25}" y="${mapChannelY("flow", 390).toFixed(1)}">${t("fuga observada", "observed leakage")}</text>
     `;
   }
 
   return `
-    <rect class="event-band" x="${startX}" y="74" width="${width}" height="340" rx="8" />
-    <text class="event-label" x="${labelX}" y="63">${scenario.eventLabel}</text>
+    ${eventBandMarkup(startX, width)}
+    ${eventLabelMarkup(scenario.eventLabel, labelX)}
   `;
 }
 
@@ -2942,9 +3079,9 @@ function traceChallengeMarkerMarkup() {
     ? "pending"
     : (state.traceChallenge.verdict === "good" ? "good" : "warn");
   return `
-    <line class="user-event-marker ${verdict}" x1="${markerX}" y1="72" x2="${markerX}" y2="432" />
-    <circle class="user-event-point ${verdict}" cx="${markerX}" cy="72" r="8" />
-    <text class="user-event-label ${verdict}" x="${Math.min(markerX + 10, 914)}" y="92">tu marca</text>
+    <line class="user-event-marker ${verdict}" x1="${markerX}" y1="${(isCompactTrace() ? 28 : 72).toFixed(1)}" x2="${markerX}" y2="${(isCompactTrace() ? 452 : 432).toFixed(1)}" />
+    <circle class="user-event-point ${verdict}" cx="${markerX}" cy="${(isCompactTrace() ? 28 : 72).toFixed(1)}" r="8" />
+    <text class="user-event-label ${verdict}" x="${Math.min(markerX + 10, 914)}" y="${(isCompactTrace() ? 48 : 92).toFixed(1)}">${t("tu marca", "your mark")}</text>
   `;
 }
 
@@ -2954,85 +3091,89 @@ function renderTrace() {
   const data = makeData();
   const showEmg = ["coordinationDisorders", "neuroUrology"].includes(state.chapter);
   traceRuntime = { data, scenario, profile, showEmg };
-  const grids = [92, 156, 220, 284, 348, 412]
+  const grids = (isCompactTrace() ? [112, 192, 272, 352, 432] : [92, 156, 220, 284, 348, 412])
     .map((y) => `<line class="grid-line" x1="72" y1="${y}" x2="982" y2="${y}" />`)
     .join("");
   const labels = [
     ["Pves", "pves", 26, 218],
     ["Pabd", "pabd", 23, 272],
     ["Pdet", "pdet", 24, 331],
-    ["Flujo", "flow", 21, 402],
+    [t("Flujo", "Flow"), "flow", 21, 402],
     [showEmg ? "EMG" : "Vol", showEmg ? "emg" : "volume", showEmg ? 23 : 34, 434]
   ]
-    .map(([text, layer, x, y]) => `<text class="axis-label ${layer}" x="${x}" y="${y}">${text}</text>`)
+    .map(([text, layer, x, y]) => `<text class="axis-label ${layer}" x="${x}" y="${(isCompactTrace() ? mapChannelY(layer, TRACE_LANE_SOURCE[layer]) : y).toFixed(1)}">${text}</text>`)
     .join("");
-  const traceLayers = showEmg ? ["pves", "pabd", "pdet", "flow", "emg"] : ["pves", "pabd", "pdet", "flow", "volume"];
+  const traceLayers = showEmg
+    ? ["pves", "pabd", "pdet", "flow", "emg"]
+    : ["pves", "pabd", "pdet", "flow", "volume"];
+  renderTraceChrome(scenario, showEmg);
   const layerPaths = traceLayers
-    .filter((layer) => layer === "volume" || state.layers[layer])
-    .map((layer) => `<path class="trace-path ${layer}" d="${pathFromPoints(data[layer])}" />`)
+    .filter((layer) => state.layers[layer])
+    .map((layer) => `<path class="trace-path ${layer}" d="${pathFromPoints(data[layer], layer)}" />`)
     .join("");
 
   const transitionX = isVoidingPattern(scenario.pattern) ? Math.round(78 + profile.start * 900) : 678;
   els.traceSvg.dataset.traceProfile = scenario.id;
   els.traceSvg.dataset.focusLayer = activeTraceFocusLayer() || "all";
-  els.traceSvg.setAttribute("aria-label", `Trazado sintético: ${scenario.title}`);
+  els.traceSvg.setAttribute("aria-label", `${t("Trazado sintético", "Synthetic tracing")}: ${scenario.title}`);
   els.traceSvg.classList.toggle("challenge-active", traceChallengeIsCurrent() && state.traceChallenge.verdict === null);
   els.traceSvg.innerHTML = `
     <title>${escapeHtml(scenario.title)}</title>
-    <desc>${escapeHtml(scenario.event.reading)} Trazado sintético docente; no corresponde a un paciente.</desc>
-    <rect x="0" y="0" width="1060" height="470" fill="transparent" />
+    <desc>${escapeHtml(scenario.event.reading)} ${t("Trazado sintético docente; no corresponde a un paciente.", "Synthetic teaching tracing; it does not correspond to a patient.")}</desc>
+    <rect x="0" y="0" width="1060" height="488" fill="transparent" />
     ${eventMarkup()}
+    ${sensationAnnotationMarkup()}
     ${grids}
     ${labels}
     ${layerPaths}
     ${traceCursorMarkup()}
     ${traceChallengeMarkerMarkup()}
-    <line class="time-marker" x1="${transitionX}" y1="74" x2="${transitionX}" y2="432" />
-    <text class="phase-label" x="82" y="452">llenado</text>
-    <text class="phase-label" x="486" y="452">decisión / cambio de programa</text>
-    <text class="phase-label" x="842" y="452">vaciado</text>
+    <line class="time-marker" x1="${transitionX}" y1="${isCompactTrace() ? 28 : 74}" x2="${transitionX}" y2="${isCompactTrace() ? 452 : 432}" />
+    <text class="phase-label" x="120" y="${isCompactTrace() ? 468 : 472}">${t("llenado", "filling")}</text>
+    <text class="phase-label" x="486" y="${isCompactTrace() ? 468 : 472}">${t("decisión / cambio de programa", "decision / change")}</text>
+    <text class="phase-label" x="842" y="${isCompactTrace() ? 468 : 472}">${t("vaciado", "voiding")}</text>
   `;
   renderTraceAccessibility(data, scenario, profile);
   updateTraceInspector(traceInspectionPosition);
 }
 
 function renderTraceChallenge() {
-  const challengeEnabled = state.chapter !== "physiology";
+  const scenario = activePracticeCase();
+  const challengeEnabled = state.chapter !== "physiology" && !isReportedSensationCase(scenario);
   els.traceChallenge.hidden = !challengeEnabled;
   if (!challengeEnabled) {
     if (traceChallengeIsCurrent()) resetTraceChallengeState();
     return;
   }
 
-  const scenario = activePracticeCase();
   const active = traceChallengeIsCurrent();
   const answered = active && state.traceChallenge.verdict !== null;
   const hasFocalEvent = scenarioHasFocalEvent(scenario);
 
   els.traceChallenge.classList.toggle("active", active);
   els.traceChallenge.classList.toggle("answered", answered);
-  els.startTraceChallenge.textContent = active ? "Salir del reto" : "Iniciar reto";
+  els.startTraceChallenge.textContent = active ? t("Salir del reto", "Exit challenge") : t("Iniciar reto", "Start challenge");
   els.noFocalEvent.hidden = !active || answered;
   els.resetTraceChallenge.hidden = !answered;
 
   if (!active) {
-    els.traceChallengePrompt.textContent = "Encuentra el evento antes de ver la guía.";
-    els.traceChallengeInstructions.textContent = "Activa el reto y marca directamente sobre el trazado.";
+    els.traceChallengePrompt.textContent = t("Encuentra el evento antes de ver la guía.", "Find the event before seeing the guide.");
+    els.traceChallengeInstructions.textContent = t("Activa el reto y marca directamente sobre el trazado.", "Start the challenge and mark directly on the tracing.");
     els.traceChallengeFeedback.className = "trace-challenge-feedback";
-    els.traceChallengeFeedback.textContent = "La guía permanece visible hasta que inicies el reto.";
+    els.traceChallengeFeedback.textContent = t("La guía permanece visible hasta que inicies el reto.", "The guide stays visible until you start the challenge.");
     return;
   }
 
   els.traceChallengePrompt.textContent = hasFocalEvent
-    ? `Marca el inicio de “${scenario.eventLabel}”.`
-    : "Decide si este registro contiene un evento focal que debas marcar.";
+    ? t(`Marca el inicio de “${scenario.eventLabel}”.`, `Mark the onset of “${scenario.eventLabel}”.`)
+    : t("Decide si este registro contiene un evento focal que debas marcar.", "Decide whether this recording contains a focal event you should mark.");
   els.traceChallengeInstructions.textContent = hasFocalEvent
-    ? "Pulsa sobre la curva donde consideres que comienza el evento. La guía aparecerá después de responder."
-    : "Observa el trazado completo. Puedes marcar una zona o declarar que no existe un evento focal.";
+    ? t("Pulsa sobre la curva donde consideres que comienza el evento. La guía aparecerá después de responder.", "Click the curve where you think the event begins. The guide will appear after you answer.")
+    : t("Observa el trazado completo. Puedes marcar una zona o declarar que no existe un evento focal.", "Look at the whole tracing. You can mark a zone or state that there is no focal event.");
 
   if (!answered) {
     els.traceChallengeFeedback.className = "trace-challenge-feedback active";
-    els.traceChallengeFeedback.textContent = "Guía oculta. Razona primero desde la forma y la relación entre canales.";
+    els.traceChallengeFeedback.textContent = t("Guía oculta. Razona primero desde la forma y la relación entre canales.", "Guide hidden. Reason first from the shape and the relationship between channels.");
     return;
   }
 
@@ -3040,19 +3181,20 @@ function renderTraceChallenge() {
   els.traceChallengeFeedback.className = `trace-challenge-feedback ${correct ? "good" : "warn"}`;
   if (state.traceChallenge.noEvent) {
     els.traceChallengeFeedback.textContent = correct
-      ? "Correcto. Este escenario exige reconocer un comportamiento global, no inventar un evento focal."
-      : "Aquí sí existe un evento focal. Compara la banda revelada con los cambios simultáneos entre canales.";
+      ? t("Correcto. Este escenario exige reconocer un comportamiento global, no inventar un evento focal.", "Correct. This scenario requires recognizing a global behavior, not inventing a focal event.")
+      : t("Aquí sí existe un evento focal. Compara la banda revelada con los cambios simultáneos entre canales.", "There is a focal event here. Compare the revealed band with the simultaneous changes across channels.");
     return;
   }
 
   els.traceChallengeFeedback.textContent = correct
-    ? "Ubicación coherente. La banda revelada permite comparar tu marca con el inicio esperado del evento sintético."
-    : "La marca no coincide con el inicio esperado. Revisa dónde comienza el primer cambio concordante entre los canales relevantes.";
+    ? t("Ubicación coherente. La banda revelada permite comparar tu marca con el inicio esperado del evento sintético.", "Consistent location. The revealed band lets you compare your mark with the expected onset of the synthetic event.")
+    : t("La marca no coincide con el inicio esperado. Revisa dónde comienza el primer cambio concordante entre los canales relevantes.", "The mark does not match the expected onset. Check where the first concordant change across the relevant channels begins.");
 }
 
 function answerTraceChallengeAtPosition(position) {
   if (!traceChallengeIsCurrent() || state.traceChallenge.verdict !== null) return;
   const scenario = activePracticeCase();
+  if (isReportedSensationCase(scenario)) return;
   const profile = activeTraceProfile();
   const correct = scenarioHasFocalEvent(scenario) && Math.abs(position - profile.start) <= 0.08;
   state.traceChallenge.position = position;
@@ -3098,35 +3240,35 @@ function renderChapter() {
   els.chapterOpeningMarker.hidden = !chapterOpening;
   els.chapterNumberLarge.textContent = chapterNumber.padStart(2, "0");
   els.screenKicker.textContent = chapterOpening
-    ? `${chapter.number} · Principio de entrada`
-    : `${chapter.number} · Lección ${state.screen + 1}`;
+    ? `${chapter.number} · ${t("Principio de entrada", "Entry principle")}`
+    : `${chapter.number} · ${t("Lección", "Lesson")} ${state.screen + 1}`;
   els.screenTitle.textContent = screen.title;
   els.screenText.textContent = screen.text;
   els.lessonPrompt.textContent = screen.prompt || "";
   els.lessonPrompt.hidden = !screen.prompt;
   els.keyIdea.textContent = screen.key;
-  els.keyIdeaLabel.textContent = chapterOpening ? "Principio rector" : "Idea clave";
+  els.keyIdeaLabel.textContent = chapterOpening ? t("Principio rector", "Guiding principle") : t("Idea clave", "Key idea");
   els.mentalModelTitle.textContent = chapter.mentalModelTitle;
   els.mentalModelText.textContent = chapter.mentalModelText;
   els.notThis.textContent = chapter.notThis;
   els.isThis.textContent = chapter.isThis;
   els.labChapterTitle.textContent = `${chapter.number} · ${chapter.title}`;
   els.labChapterDescription.textContent = chapter.labDescription;
-  els.progressDetail.textContent = `Lección ${state.screen + 1} de ${total}`;
+  els.progressDetail.textContent = t(`Lección ${state.screen + 1} de ${total}`, `Lesson ${state.screen + 1} of ${total}`);
   els.prevScreen.disabled = state.screen === 0;
   els.nextScreen.disabled = state.screen === total - 1;
   els.openLab.hidden = state.screen !== total - 1;
   document.querySelector(".practice-view")?.classList.remove("concept-first");
   const practiceTabSummary = document.querySelector('[data-view="practice"] small');
-  if (practiceTabSummary) practiceTabSummary.textContent = conceptFirst ? "Aplicarlo a un caso" : "Aplicarlo al trazado";
+  if (practiceTabSummary) practiceTabSummary.textContent = conceptFirst ? t("Aplicarlo a un caso", "Apply it to a case") : t("Aplicarlo al trazado", "Apply it to the tracing");
   els.openPractice.innerHTML = conceptFirst
-    ? 'Aplicar a un caso <span aria-hidden="true">→</span>'
-    : 'Aplicar en un trazado <span aria-hidden="true">→</span>';
+    ? `${t("Aplicar a un caso", "Apply to a case")} <span aria-hidden="true">→</span>`
+    : `${t("Aplicar en un trazado", "Apply on a tracing")} <span aria-hidden="true">→</span>`;
   const chapterIds = Object.keys(chapters);
   const finalChapter = chapterIds.indexOf(state.chapter) === chapterIds.length - 1;
   els.continueChapter.innerHTML = finalChapter
-    ? 'Ir a la evaluación <span aria-hidden="true">→</span>'
-    : 'Continuar al capítulo siguiente <span aria-hidden="true">→</span>';
+    ? `${t("Ir a la evaluación", "Go to the assessment")} <span aria-hidden="true">→</span>`
+    : `${t("Continuar al capítulo siguiente", "Continue to the next chapter")} <span aria-hidden="true">→</span>`;
 
   const contextKey = `${state.chapter}:${state.screen}`;
   if (els.contextPanel.dataset.screenKey !== contextKey) {
@@ -3136,7 +3278,7 @@ function renderChapter() {
 
   els.screenDots.innerHTML = chapter.screens
     .map(
-      (item, index) => `<button type="button" class="${index === state.screen ? "active" : ""}" aria-label="Lección ${index + 1}: ${item.title}" aria-current="${index === state.screen ? "step" : "false"}" data-screen="${index}">${index + 1}</button>`
+      (item, index) => `<button type="button" class="${index === state.screen ? "active" : ""}" aria-label="${t("Lección", "Lesson")} ${index + 1}: ${item.title}" aria-current="${index === state.screen ? "step" : "false"}" data-screen="${index}">${index + 1}</button>`
     )
     .join("");
 
@@ -3159,10 +3301,10 @@ function renderChapter() {
 function renderCover() {
   const chapter = chapters[state.chapter];
   const atBeginning = state.chapter === "thinking" && state.screen === 0;
-  els.coverStartLabel.textContent = atBeginning ? "Comenzar el curso" : `Continuar · ${chapter.number}`;
+  els.coverStartLabel.textContent = atBeginning ? t("Comenzar el curso", "Start the course") : `${t("Continuar", "Continue")} · ${chapter.number}`;
   els.coverResume.textContent = atBeginning
-    ? "10 capítulos · 47 casos · 3 modos de aprendizaje"
-    : `${chapter.title} · lección ${state.screen + 1} de ${chapter.screens.length}`;
+    ? t("10 capítulos · 47 casos · 3 modos de aprendizaje", "10 chapters · 47 cases · 3 learning modes")
+    : `${chapter.title} · ${t(`lección ${state.screen + 1} de ${chapter.screens.length}`, `lesson ${state.screen + 1} of ${chapter.screens.length}`)}`;
 }
 
 function renderView() {
@@ -3205,7 +3347,7 @@ function setView(view) {
 function closeCourseNav() {
   els.sideRail.classList.remove("nav-open");
   els.courseNavToggle.setAttribute("aria-expanded", "false");
-  els.courseNavToggle.title = "Mostrar capítulos";
+  els.courseNavToggle.title = t("Mostrar capítulos", "Show chapters");
 }
 
 function renderRoutine() {
@@ -3222,7 +3364,7 @@ function renderRoutine() {
     )
     .join("");
   els.routineFocus.innerHTML = `
-    <span>Paso activo ${String(activeMeta.number).padStart(2, "0")}</span>
+    <span>${t("Paso activo", "Active step")} ${String(activeMeta.number).padStart(2, "0")}</span>
     <strong>${escapeHtml(activeMeta.label)}</strong>
     <p>${escapeHtml(activeMeta.text)}</p>
   `;
@@ -3232,20 +3374,22 @@ function renderLayerControls() {
   document.querySelectorAll("[data-layer]").forEach((input) => {
     input.checked = Boolean(state.layers[input.dataset.layer]);
   });
-  els.emgLayerControl.hidden = !["coordinationDisorders", "neuroUrology"].includes(state.chapter);
+  const showEmg = ["coordinationDisorders", "neuroUrology"].includes(state.chapter);
+  els.emgLayerControl.hidden = !showEmg;
+  if (els.volumeLayerControl) els.volumeLayerControl.hidden = showEmg;
 }
 
 function traceFocusOptions() {
   const showEmg = ["coordinationDisorders", "neuroUrology"].includes(state.chapter);
   return [
-    { id: null, label: "Todas", title: "Mostrar todas las señales con el mismo énfasis" },
-    { id: "pves", label: "Pves", title: "Enfocar la presión vesical" },
-    { id: "pabd", label: "Pabd", title: "Enfocar la presión abdominal" },
-    { id: "pdet", label: "Pdet", title: "Enfocar la presión detrusoriana derivada" },
-    { id: "flow", label: "Flujo", title: "Enfocar el flujo" },
+    { id: null, label: t("Todas", "All"), title: t("Mostrar todas las señales con el mismo énfasis", "Show all signals with equal emphasis") },
+    { id: "pves", label: "Pves", title: t("Enfocar la presión vesical", "Focus on vesical pressure") },
+    { id: "pabd", label: "Pabd", title: t("Enfocar la presión abdominal", "Focus on abdominal pressure") },
+    { id: "pdet", label: "Pdet", title: t("Enfocar la presión detrusoriana derivada", "Focus on the derived detrusor pressure") },
+    { id: "flow", label: t("Flujo", "Flow"), title: t("Enfocar el flujo", "Focus on flow") },
     showEmg
-      ? { id: "emg", label: "EMG", title: "Enfocar la actividad electromiográfica" }
-      : { id: "volume", label: "Volumen", title: "Enfocar el volumen" }
+      ? { id: "emg", label: "EMG", title: t("Enfocar la actividad electromiográfica", "Focus on electromyographic activity") }
+      : { id: "volume", label: t("Volumen", "Volume"), title: t("Enfocar el volumen", "Focus on volume") }
   ];
 }
 
@@ -3258,12 +3402,12 @@ function activeTraceFocusLayer() {
 function renderFocusControls() {
   const activeLayer = activeTraceFocusLayer();
   els.traceFocusControls.innerHTML = `
-    <span class="trace-focus-label">Enfocar señal</span>
+    <span class="trace-focus-label">${t("Enfocar señal", "Focus signal")}</span>
     ${traceFocusOptions()
       .map((option) => {
         const active = option.id === activeLayer;
         const id = option.id || "all";
-        return `<button type="button" class="signal-focus-chip ${id} ${active ? "active" : ""}" data-focus-layer="${id}" aria-pressed="${active}" title="${escapeHtml(option.title)}${option.id ? ". Pulsa de nuevo para volver a todas." : ""}"><i aria-hidden="true"></i>${escapeHtml(option.label)}</button>`;
+        return `<button type="button" class="signal-focus-chip ${id} ${active ? "active" : ""}" data-focus-layer="${id}" aria-pressed="${active}" title="${escapeHtml(option.title)}${option.id ? t(". Pulsa de nuevo para volver a todas.", ". Click again to return to all.") : ""}"><i aria-hidden="true"></i>${escapeHtml(option.label)}</button>`;
       })
       .join("")}
   `;
@@ -3274,11 +3418,11 @@ function renderCoach() {
   const chapterCases = chapterPracticeCases[state.chapter];
   const conceptPractice = ["thinking", "physiology"].includes(state.chapter);
   els.practiceChapterLabel.textContent = state.chapter === "thinking"
-    ? `${chapters[state.chapter].number} · casos para formular la pregunta`
+    ? `${chapters[state.chapter].number} · ${t("casos para formular la pregunta", "cases for framing the question")}`
     : state.chapter === "physiology"
-      ? `${chapters[state.chapter].number} · casos de fisiología normal`
-      : `${chapters[state.chapter].number} · trazados propios del capítulo`;
-  els.scenarioTabs.setAttribute("aria-label", conceptPractice ? "Casos de este capítulo" : "Trazados de este capítulo");
+      ? `${chapters[state.chapter].number} · ${t("casos de fisiología normal", "normal physiology cases")}`
+      : `${chapters[state.chapter].number} · ${t("trazados propios del capítulo", "tracings for this chapter")}`;
+  els.scenarioTabs.setAttribute("aria-label", conceptPractice ? t("Casos de este capítulo", "Cases in this chapter") : t("Trazados de este capítulo", "Tracings in this chapter"));
   els.scenarioTabs.innerHTML = chapterCases
     .map((practiceCase) => `<button type="button" class="scenario-tab ${practiceCase.id === scenario.id ? "active" : ""}" data-scenario="${practiceCase.id}" role="tab" aria-selected="${practiceCase.id === scenario.id}">${practiceCase.tabLabel}</button>`)
     .join("");
@@ -3293,7 +3437,7 @@ function renderCoach() {
   els.coachFeedback.className = `coach-feedback ${selectedAnswer ? (selectedAnswer[1] ? "good" : "warn") : ""}`;
   els.coachFeedback.textContent = selectedAnswer
     ? selectedAnswer[2]
-    : "Elige una respuesta. Puedes pulsarla nuevamente para dejar el ejercicio sin marcar.";
+    : t("Elige una respuesta. Puedes pulsarla nuevamente para dejar el ejercicio sin marcar.", "Choose an answer. Click it again to leave the exercise unmarked.");
   const presentedAnswers = orderedAnswers(scenario.answers, scenario.answerOffset || 0);
   els.answerGrid.innerHTML = presentedAnswers
     .map(
@@ -3368,7 +3512,7 @@ const assessmentUI = assessmentUIFactory.createAssessmentUI({
   onMasteryChange(current) {
     els.progressLabel.hidden = !current.attempted;
     els.progressLabel.textContent = current.attempted
-      ? `Dominio con cobertura ${current.percent}% · ${current.level.label}`
+      ? `${t("Dominio con cobertura", "Mastery with coverage")} ${current.percent}% · ${current.level.label}`
       : "";
     els.progressFill.style.width = `${current.percent}%`;
   }
@@ -3409,7 +3553,7 @@ function bindEvents() {
   els.browseChapters.addEventListener("click", () => {
     els.sideRail.classList.add("nav-open");
     els.courseNavToggle.setAttribute("aria-expanded", "true");
-    els.courseNavToggle.title = "Ocultar capítulos";
+    els.courseNavToggle.title = t("Ocultar capítulos", "Hide chapters");
   });
 
   els.themeToggle.addEventListener("click", () => {
@@ -3422,7 +3566,7 @@ function bindEvents() {
     const open = !els.sideRail.classList.contains("nav-open");
     els.sideRail.classList.toggle("nav-open", open);
     els.courseNavToggle.setAttribute("aria-expanded", String(open));
-    els.courseNavToggle.title = open ? "Ocultar capítulos" : "Mostrar capítulos";
+    els.courseNavToggle.title = open ? t("Ocultar capítulos", "Hide chapters") : t("Mostrar capítulos", "Show chapters");
   });
 
   document.querySelectorAll(".course-item[data-chapter]").forEach((button) => {
@@ -3493,6 +3637,7 @@ function bindEvents() {
   els.noFocalEvent.addEventListener("click", () => {
     if (!traceChallengeIsCurrent() || state.traceChallenge.verdict !== null) return;
     const scenario = activePracticeCase();
+    if (isReportedSensationCase(scenario)) return;
     const correct = !scenarioHasFocalEvent(scenario);
     state.traceChallenge.position = null;
     state.traceChallenge.noEvent = true;
@@ -3546,7 +3691,10 @@ function bindEvents() {
       renderTrace();
       renderTraceChallenge();
       els.traceChallengeInstructions.textContent =
-        `Cursor en ${Math.round(state.traceChallenge.position * 100)}% del trazado. Presiona Enter para marcar.`;
+        t(
+          `Cursor en ${Math.round(state.traceChallenge.position * 100)}% del trazado. Presiona Enter para marcar.`,
+          `Cursor at ${Math.round(state.traceChallenge.position * 100)}% of the tracing. Press Enter to mark.`
+        );
       return;
     }
     answerTraceChallengeAtPosition(currentPosition);
@@ -3591,3 +3739,6 @@ function render() {
 
 bindEvents();
 render();
+window.matchMedia("(max-width: 720px)").addEventListener("change", () => {
+  renderTrace();
+});
