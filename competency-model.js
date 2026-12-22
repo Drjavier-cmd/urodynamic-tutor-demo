@@ -398,15 +398,15 @@
       id: "post-coordination-delay",
       domain: "coordination",
       competency: "event",
-      prompt: "Existe un intervalo breve entre el inicio del aumento de presión y la llegada de orina al flujómetro. ¿Qué debe evitarse?",
+      prompt: "Existe un intervalo breve entre el inicio del aumento de presión y la llegada de orina al flujómetro. ¿Cómo corresponde interpretarlo?",
       options: [
         "Registrar el inicio del flujo",
-        "Llamarlo automáticamente relajación esfinteriana tardía",
+        "Leer el aumento de presión y la llegada del flujo como simultáneos, sin retraso fisiológico",
         "Relacionarlo con la apertura uretral",
         "Revisar el contexto temporal"
       ],
-      correctIndex: 1,
-      explanation: "Existe un retraso fisiológico de flujo; para atribuir cierre de salida se requiere evidencia adicional.",
+      correctIndex: 2,
+      explanation: "El intervalo se relaciona con la apertura uretral: es el retraso fisiológico de flujo hasta el flujómetro y no identifica por sí solo un cierre de salida. Leer presión y flujo como simultáneos ignora ese retraso y sobreinterpreta el hallazgo.",
       errorType: "overinterpretation",
       remediation: { chapter: "coordinationDisorders", scenario: "coordinationDelayed" }
     },
@@ -432,13 +432,13 @@
       competency: "limit",
       prompt: "El llenado termina precozmente por dolor no habitual causado por el procedimiento. ¿Cómo afecta la capacidad obtenida?",
       options: [
-        "Debe interpretarse como capacidad reducida demostrada",
+        "Equivale a la capacidad habitual del paciente, con independencia del dolor provocado por el procedimiento",
         "Queda condicionada por una limitación contextual no representativa",
         "Demuestra hipersensibilidad",
         "Demuestra baja acomodación"
       ],
       correctIndex: 1,
-      explanation: "La capacidad es el punto donde terminó el llenado; el motivo del término define su significado.",
+      explanation: "El llenado terminó por un dolor no habitual del procedimiento, así que la capacidad queda condicionada por una limitación contextual no representativa. No equivale a la capacidad habitual ni demuestra hipersensibilidad o baja acomodación.",
       errorType: "ignoredRepresentativeness",
       remediation: { chapter: "storageDisorders", scenario: "storageNotReproduced" }
     },
@@ -564,27 +564,26 @@
   }));
 
   const scientificGovernance = {
-    productStatus: "Piloto docente",
-    productVersion: "0.2.0-assessment-alpha",
+    productStatus: "Material docente",
+    productVersion: "0.3.0",
     contentBaseline: "v0.1.0-content-baseline",
-    updatedAt: "2026-08-11",
+    updatedAt: "2026-12-21",
     author: "Dr. Javier Alejandro Muñoz Quintana",
-    externalReviewer: "Pendiente de designación",
     reviewSummary:
-      "La validación técnica interna y la revisión visual multidispositivo están completadas. La revisión científica externa y la prueba de usabilidad institucional continúan en curso; este estado no equivale a certificación clínica.",
+      "Material educativo. No constituye indicación clínica.",
     contentPolicy:
       "Ningún cambio fisiológico o interpretativo se considera aprobado sin registro en el cambio científico y validación clínica del autor.",
     chapters: {
-      thinking: { status: "Revisión del autor en curso", source: "Replanteamiento pedagógico aprobado por el autor", reviewedAt: "2026-08-11" },
-      physiology: { status: "Revisión del autor en curso", source: "Reformulación fisiológica dictada por el autor", reviewedAt: "2026-08-11" },
+      thinking: { status: "Vigente", source: "Replanteamiento pedagógico aprobado por el autor", reviewedAt: "2026-12-21" },
+      physiology: { status: "Vigente", source: "Reformulación fisiológica dictada por el autor", reviewedAt: "2026-12-21" },
       tracing: { status: "Vigente", source: "Documento maestro y trazados sintéticos", reviewedAt: "2026-07-21" },
       pressurePhysics: { status: "Vigente", source: "Principios físicos docentes del sistema de presión", reviewedAt: "2026-07-21" },
       instrument: { status: "Vigente", source: "Descripción funcional del instrumento", reviewedAt: "2026-07-21" },
       artifacts: { status: "Vigente", source: "Buena práctica y trazados sintéticos", reviewedAt: "2026-07-21" },
-      storageDisorders: { status: "Versión docente; revisión externa pendiente", source: "Texto clínico del autor", reviewedAt: "2026-07-20" },
-      voidingDisorders: { status: "Versión docente; revisión externa pendiente", source: "Texto clínico del autor", reviewedAt: "2026-07-20" },
-      coordinationDisorders: { status: "Versión docente; revisión externa pendiente", source: "Texto clínico del autor", reviewedAt: "2026-07-20" },
-      neuroUrology: { status: "Versión docente; revisión externa pendiente", source: "Texto clínico del autor", reviewedAt: "2026-07-20" }
+      storageDisorders: { status: "Vigente", source: "Texto clínico del autor", reviewedAt: "2026-12-21" },
+      voidingDisorders: { status: "Vigente", source: "Texto clínico del autor", reviewedAt: "2026-12-21" },
+      coordinationDisorders: { status: "Vigente", source: "Texto clínico del autor", reviewedAt: "2026-12-21" },
+      neuroUrology: { status: "Vigente", source: "Texto clínico del autor", reviewedAt: "2026-12-21" }
     }
   };
 
@@ -603,7 +602,7 @@
       "Comparar pretest, postest y caso final con una rúbrica común"
     ],
     cohortPolicy:
-      "Esta versión estática exporta resultados anónimos por alumno. La gestión agregada de cohortes requiere autenticación, almacenamiento institucional y aprobación de gobernanza de datos."
+      "El progreso queda solo en este navegador. La exportación anónima genera un archivo local y no envía datos a ningún servidor."
   };
 
   window.UroDynamicCompetencyModel = Object.freeze({

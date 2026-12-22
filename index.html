@@ -3,33 +3,40 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Curso interactivo para aprender a razonar e interpretar trazados urodinámicos sintéticos." />
-    <meta name="theme-color" content="#0d777b" />
-    <title>UroDynaMic Tutor - Curso interactivo</title>
+    <meta name="description" data-i18n-content="metaDescription" content="Curso interactivo para aprender a razonar e interpretar trazados urodinámicos sintéticos." />
+    <meta name="theme-color" content="#0B5F73" />
+    <title data-i18n="documentTitle">UroDynaMic Tutor - Curso interactivo</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="styles.css?v=20260928-learner-ui-hotfix" />
+    <link rel="stylesheet" href="fonts.css?v=20261221-locale-v1" />
+    <link rel="stylesheet" href="tokens.css?v=20261221-locale-v1" />
+    <link rel="stylesheet" href="styles.css?v=20261221-locale-v1" />
   </head>
   <body>
     <div class="app-shell">
-      <aside class="side-rail" aria-label="Navegación del curso">
+      <aside class="side-rail" aria-label="Navegación del curso" data-i18n-aria="courseNav">
         <div class="side-rail-top">
-          <button type="button" id="openCover" class="brand" aria-label="Ir a la portada del curso">
+          <button type="button" id="openCover" class="brand" aria-label="Ir a la portada del curso" data-i18n-aria="brandHome">
             <div class="brand-mark">UD</div>
             <div>
               <strong>UroDynaMic Tutor</strong>
-              <p>Curso interactivo</p>
+              <p data-i18n="brandSubtitle">Curso interactivo</p>
             </div>
           </button>
           <div class="side-rail-actions">
+            <div class="lang-switch" role="group" aria-label="Idioma" data-i18n-aria="languageGroup">
+              <button type="button" data-lang-option="es" lang="es" aria-pressed="true">ES</button>
+              <button type="button" data-lang-option="en" lang="en" aria-pressed="false">EN</button>
+            </div>
             <button
               type="button"
               id="themeToggle"
               class="theme-toggle"
               aria-pressed="false"
               title="Activar modo oscuro"
+              data-i18n-title="themeDark"
             >
               <span id="themeIcon" aria-hidden="true">☾</span>
-              <span class="sr-only" id="themeLabel">Activar modo oscuro</span>
+              <span class="sr-only" id="themeLabel" data-i18n="themeDark">Activar modo oscuro</span>
             </button>
             <button
               type="button"
@@ -38,88 +45,84 @@
               aria-controls="courseMap"
               aria-expanded="false"
               title="Mostrar capítulos"
+              data-i18n-title="showChapters"
             >
               <span aria-hidden="true">≡</span>
-              <span class="sr-only">Mostrar capítulos</span>
+              <span class="sr-only" data-i18n="showChapters">Mostrar capítulos</span>
             </button>
           </div>
         </div>
 
-        <nav class="course-map" id="courseMap" aria-label="Capítulos">
-          <p class="course-section-label">Fundamentos</p>
+        <nav class="course-map" id="courseMap" aria-label="Capítulos" data-i18n-aria="navChapters">
+          <p class="course-section-label" data-i18n="sectionFoundations">Fundamentos</p>
           <button type="button" class="course-item active" data-chapter="thinking">
             <span>1</span>
-            <strong>La pregunta antes del trazado</strong>
-            <small>Relato / utilidad / límite</small>
+            <strong data-i18n="ch1Title">La pregunta antes del trazado</strong>
+            <small data-i18n="ch1Meta">Relato / utilidad / límite</small>
           </button>
           <button type="button" class="course-item" data-chapter="physiology">
             <span>2</span>
-            <strong>Fisiología normal</strong>
-            <small>Almacenamiento / vaciado</small>
+            <strong data-i18n="ch2Title">Fisiología normal</strong>
+            <small data-i18n="ch2Meta">Almacenamiento / vaciado</small>
           </button>
           <button type="button" class="course-item" data-chapter="tracing">
             <span>3</span>
-            <strong>Del ciclo al trazado</strong>
-            <small>Lectura temporal</small>
+            <strong data-i18n="ch3Title">Del ciclo al trazado</strong>
+            <small data-i18n="ch3Meta">Lectura temporal</small>
           </button>
           <button type="button" class="course-item" data-chapter="pressurePhysics">
             <span>4</span>
-            <strong>Física de la presión</strong>
-            <small>Columna / cero / nivel</small>
+            <strong data-i18n="ch4Title">Física de la presión</strong>
+            <small data-i18n="ch4Meta">Columna / cero / nivel</small>
           </button>
           <button type="button" class="course-item" data-chapter="instrument">
             <span>5</span>
-            <strong>Qué mide el equipo</strong>
-            <small>Presiones medidas y derivadas</small>
+            <strong data-i18n="ch5Title">Qué mide el equipo</strong>
+            <small data-i18n="ch5Meta">Presiones medidas y derivadas</small>
           </button>
           <button type="button" class="course-item" data-chapter="artifacts">
             <span>6</span>
-            <strong>Artefactos</strong>
-            <small>Antes de patología</small>
+            <strong data-i18n="ch6Title">Artefactos</strong>
+            <small data-i18n="ch6Meta">Antes de patología</small>
           </button>
-          <p class="course-section-label">Interpretación funcional</p>
+          <p class="course-section-label" data-i18n="sectionFunctional">Interpretación funcional</p>
           <button type="button" class="course-item" data-chapter="storageDisorders">
             <span>7</span>
-            <strong>Trastornos de almacenamiento</strong>
-            <small>Presión / estabilidad / fuga</small>
+            <strong data-i18n="ch7Title">Trastornos de almacenamiento</strong>
+            <small data-i18n="ch7Meta">Presión / estabilidad / fuga</small>
           </button>
           <button type="button" class="course-item" data-chapter="voidingDisorders">
             <span>8</span>
-            <strong>Trastornos del vaciado</strong>
-            <small>Bomba / salida / coordinación</small>
+            <strong data-i18n="ch8Title">Trastornos del vaciado</strong>
+            <small data-i18n="ch8Meta">Bomba / salida / coordinación</small>
           </button>
           <button type="button" class="course-item" data-chapter="coordinationDisorders">
             <span>9</span>
-            <strong>Coordinación detrusor-salida</strong>
-            <small>Tiempo / EMG / contexto</small>
+            <strong data-i18n="ch9Title">Coordinación detrusor-salida</strong>
+            <small data-i18n="ch9Meta">Tiempo / EMG / contexto</small>
           </button>
-          <p class="course-section-label">Neuro-urología</p>
+          <p class="course-section-label" data-i18n="sectionNeuro">Neuro-urología</p>
           <button type="button" class="course-item" data-chapter="neuroUrology">
             <span>10</span>
-            <strong>Según el sitio de la lesión</strong>
-            <small>Hipótesis / función / riesgo</small>
+            <strong data-i18n="ch10Title">Según el sitio de la lesión</strong>
+            <small data-i18n="ch10Meta">Hipótesis / función / riesgo</small>
           </button>
-          <p class="course-section-label">Recursos</p>
+          <p class="course-section-label" data-i18n="sectionResources">Recursos</p>
           <button type="button" class="course-item" data-view="assessment">
             <span>E</span>
-            <strong>Evaluación del curso</strong>
-            <small>Dominio global / caso final</small>
+            <strong data-i18n="assessmentNav">Evaluación del curso</strong>
+            <small data-i18n="assessmentNavMeta">Dominio global / caso final</small>
           </button>
-          <a class="course-item sample-link" href="vision-clinica.html">
-            <span>V</span>
-            <strong>Visión clínica</strong>
-            <small>Manifiesto docente</small>
-          </a>
           <a class="course-item sample-link" href="case-capture-demo.html">
             <span>+</span>
-            <strong>Caso interactivo 0</strong>
-            <small>Práctica guiada</small>
+            <strong data-i18n="case0Nav">Caso interactivo 0</strong>
+            <small data-i18n="case0NavMeta">Práctica guiada</small>
           </a>
         </nav>
 
         <div class="educational-boundary">
-          <strong>Uso educativo</strong>
-          <p>Material docente. No usar para diagnóstico, informe clínico ni decisiones terapéuticas.</p>
+          <strong data-i18n="eduTitle">Uso educativo</strong>
+          <p data-i18n="eduBody">Material docente. No usar para diagnóstico, informe clínico ni decisiones terapéuticas.</p>
         </div>
       </aside>
 
@@ -127,56 +130,56 @@
         <section class="course-cover view-panel" id="courseCover" data-view-panel="cover">
           <div class="cover-hero">
             <div class="cover-copy">
-              <p class="overline">Curso interactivo de razonamiento urodinámico</p>
+              <p class="overline" data-i18n="coverKicker">Curso interactivo de razonamiento urodinámico</p>
               <h1>UroDynaMic Tutor</h1>
-              <p class="cover-thesis">De una pregunta clínica a una interpretación funcional.</p>
-              <p class="cover-summary">Lecciones breves, laboratorios visuales y trazados sintéticos.</p>
+              <p class="cover-thesis" data-i18n="coverThesis">De una pregunta clínica a una interpretación funcional.</p>
+              <p class="cover-summary" data-i18n="coverSummary">Lecciones breves, laboratorios visuales y trazados sintéticos.</p>
               <div class="cover-actions">
                 <button type="button" id="startCourse" class="primary-action">
-                  <span id="coverStartLabel">Comenzar el curso</span>
+                  <span id="coverStartLabel" data-i18n="startCourse">Comenzar el curso</span>
                   <span aria-hidden="true">→</span>
                 </button>
-                <button type="button" id="browseChapters" class="secondary-action">Ver capítulos</button>
+                <button type="button" id="browseChapters" class="secondary-action" data-i18n="browseChapters">Ver capítulos</button>
               </div>
-              <p class="cover-resume" id="coverResume">10 capítulos · 47 casos · 3 modos de aprendizaje</p>
+              <p class="cover-resume" id="coverResume" data-i18n="coverStats">10 capítulos · 47 casos · 3 modos de aprendizaje</p>
             </div>
 
           </div>
 
-          <section class="cover-principles" aria-label="Principios del curso">
+          <section class="cover-principles" aria-label="Principios del curso" data-i18n-aria="principlesLabel">
             <header>
-              <h2>Tres principios</h2>
-              <p>Una rutina antes de cualquier etiqueta.</p>
+              <h2 data-i18n="principlesTitle">Tres principios</h2>
+              <p data-i18n="principlesLead">Una rutina antes de cualquier etiqueta.</p>
             </header>
             <ol>
-              <li><span>01</span><div><strong>Pregunta clínica</strong><p>¿Qué es lo que busca responder el estudio?</p></div></li>
-              <li><span>02</span><div><strong>Herramienta</strong><p>¿Es la urodinamia el examen adecuado para evaluar esto?</p></div></li>
-              <li><span>03</span><div><strong>Contexto</strong><p>¿En qué circunstancias se produjo el evento?</p></div></li>
+              <li><span>01</span><div><strong data-i18n="principle1Title">Pregunta clínica</strong><p data-i18n="principle1Text">¿Qué es lo que busca responder el estudio?</p></div></li>
+              <li><span>02</span><div><strong data-i18n="principle2Title">Herramienta</strong><p data-i18n="principle2Text">¿Es la urodinamia el examen adecuado para evaluar esto?</p></div></li>
+              <li><span>03</span><div><strong data-i18n="principle3Title">Contexto</strong><p data-i18n="principle3Text">¿En qué circunstancias se produjo el evento?</p></div></li>
             </ol>
           </section>
 
           <section class="cover-editorial" aria-labelledby="editorialTitle">
             <header>
-              <p class="overline">Nota del autor</p>
-              <h2 id="editorialTitle">Por qué nace UroDynaMic Tutor</h2>
+              <p class="overline" data-i18n="editorialKicker">Nota del autor</p>
+              <h2 id="editorialTitle" data-i18n="editorialTitle">Por qué nace UroDynaMic Tutor</h2>
             </header>
             <div class="cover-editorial-copy">
-              <p>La urodinamia suele percibirse como una disciplina compleja, cargada de curvas, términos técnicos y conceptos físicos. En la práctica urológica, donde lo anatómico, lo visible y lo quirúrgico ocupan gran parte de nuestra atención, comprender la función puede quedar injustamente en segundo plano.</p>
-              <p>Sin embargo, entender cómo almacena y vacía el sistema urinario es parte esencial de la urología. Nadie debería estar mejor preparado que nosotros para relacionar el síntoma del paciente con su funcionamiento.</p>
-              <p>Este tutor nace para acercar ese razonamiento a becados, urólogos y otros profesionales vinculados al área. No busca convertir a todos en operadores expertos ni reemplazar el juicio clínico. Busca ayudar a formular una buena pregunta, reconocer cuándo el estudio puede ser útil, valorar si representa el problema del paciente y comprender qué información entrega y cuál no.</p>
+              <p data-i18n="editorialP1">La urodinamia suele percibirse como una disciplina compleja, cargada de curvas, términos técnicos y conceptos físicos. En la práctica urológica, donde lo anatómico, lo visible y lo quirúrgico ocupan gran parte de nuestra atención, comprender la función puede quedar injustamente en segundo plano.</p>
+              <p data-i18n="editorialP2">Sin embargo, entender cómo almacena y vacía el sistema urinario es parte esencial de la urología. Nadie debería estar mejor preparado que nosotros para relacionar el síntoma del paciente con su funcionamiento.</p>
+              <p data-i18n="editorialP3">Este tutor nace para acercar ese razonamiento a becados, urólogos y otros profesionales vinculados al área. No busca convertir a todos en operadores expertos ni reemplazar el juicio clínico. Busca ayudar a formular una buena pregunta, reconocer cuándo el estudio puede ser útil, valorar si representa el problema del paciente y comprender qué información entrega y cuál no.</p>
             </div>
             <aside>
-              <strong>La intención docente</strong>
-              <p>Hacer la urodinamia más accesible sin volverla superficial: comenzar por la clínica y construir desde allí la fisiología, la medición y la interpretación.</p>
+              <strong data-i18n="intentTitle">La intención docente</strong>
+              <p data-i18n="intentBody">Hacer la urodinamia más accesible sin volverla superficial: comenzar por la clínica y construir desde allí la fisiología, la medición y la interpretación.</p>
             </aside>
           </section>
 
-          <section class="cover-next" aria-label="Inicio de la ruta docente">
+          <section class="cover-next" aria-label="Inicio de la ruta docente" data-i18n-aria="firstPathLabel">
             <div>
-              <span>Primera ruta</span>
-              <strong>Capítulo 1 · La pregunta antes del trazado</strong>
+              <span data-i18n="firstPathLabel">Primera ruta</span>
+              <strong data-i18n="firstPathTitle">Capítulo 1 · La pregunta antes del trazado</strong>
             </div>
-            <p>Antes de interpretar curvas, define qué problema debe responder el estudio y qué quedará fuera de su alcance.</p>
+            <p data-i18n="firstPathBody">Antes de interpretar curvas, define qué problema debe responder el estudio y qué quedará fuera de su alcance.</p>
           </section>
         </section>
 
@@ -185,30 +188,30 @@
             <p class="overline" id="stageBlock">Bloque I · Fundamentos antes de interpretar curvas</p>
             <h2 id="chapterTitle">La pregunta antes del trazado</h2>
           </div>
-          <div class="progress-box" aria-label="Dominio de competencias">
+          <div class="progress-box" aria-label="Dominio de competencias" data-i18n-aria="masteryLabel">
             <span id="progressLabel" hidden></span>
             <small id="progressDetail">Lección 1 de 18</small>
             <div class="progress-track"><div id="progressFill"></div></div>
-            <button type="button" id="resetProgress" class="small-action">Reiniciar ruta</button>
+            <button type="button" id="resetProgress" class="small-action" data-i18n="resetPath">Reiniciar ruta</button>
           </div>
         </header>
 
-        <nav class="workspace-tabs" id="workspaceTabs" aria-label="Modo de aprendizaje" hidden>
+        <nav class="workspace-tabs" id="workspaceTabs" aria-label="Modo de aprendizaje" data-i18n-aria="learningMode" hidden>
           <button type="button" class="active" data-view="lesson" aria-pressed="true">
             <span>1</span>
-            <div><strong>Lección</strong><small>Comprender la idea</small></div>
+            <div><strong data-i18n="tabLesson">Lección</strong><small data-i18n="tabLessonMeta">Comprender la idea</small></div>
           </button>
           <button type="button" data-view="lab" aria-pressed="false">
             <span>2</span>
-            <div><strong>Laboratorio</strong><small>Manipular el concepto</small></div>
+            <div><strong data-i18n="tabLab">Laboratorio</strong><small data-i18n="tabLabMeta">Manipular el concepto</small></div>
           </button>
           <button type="button" data-view="questions" aria-pressed="false">
             <span>3</span>
-            <div><strong>Preguntas</strong><small>Razonar con guía</small></div>
+            <div><strong data-i18n="tabQuestions">Preguntas</strong><small data-i18n="tabQuestionsMeta">Razonar con guía</small></div>
           </button>
           <button type="button" data-view="practice" aria-pressed="false">
             <span>4</span>
-            <div><strong>Práctica</strong><small>Aplicarlo al trazado</small></div>
+            <div><strong data-i18n="tabPractice">Práctica</strong><small data-i18n="tabPracticeMeta">Aplicarlo al trazado</small></div>
           </button>
         </nav>
 
@@ -217,7 +220,7 @@
             <article class="lesson-panel" id="lessonPanel">
               <div class="chapter-opening-marker" id="chapterOpeningMarker" hidden>
                 <span id="chapterNumberLarge">01</span>
-                <p>Inicio del capítulo</p>
+                <p data-i18n="chapterStart">Inicio del capítulo</p>
               </div>
 
               <div class="screen-toolbar">
@@ -228,7 +231,7 @@
               </div>
 
               <div class="key-idea">
-                <span id="keyIdeaLabel">Idea clave</span>
+                <span id="keyIdeaLabel" data-i18n="keyIdea">Idea clave</span>
                 <strong id="keyIdea"></strong>
               </div>
 
@@ -238,18 +241,18 @@
 
               <details class="context-panel" id="contextPanel">
                 <summary>
-                  <span>Marco mental del capítulo</span>
+                  <span data-i18n="mentalFrame">Marco mental del capítulo</span>
                   <strong id="mentalModelTitle">Evaluación funcional controlada</strong>
                 </summary>
                 <div class="context-panel-body">
                   <p id="mentalModelText"></p>
                   <div class="compare-grid">
                     <div>
-                      <span>No es</span>
+                      <span data-i18n="notThisLabel">No es</span>
                       <strong id="notThis">Una copia exacta de la micción diaria</strong>
                     </div>
                     <div>
-                      <span>Sí es</span>
+                      <span data-i18n="isThisLabel">Sí es</span>
                       <strong id="isThis">Un examen funcional con pregunta</strong>
                     </div>
                   </div>
@@ -257,13 +260,13 @@
               </details>
 
               <div class="lesson-footer">
-                <div class="lesson-navigation" aria-label="Navegación entre lecciones">
-                  <button type="button" id="prevScreen" class="icon-button" aria-label="Lección anterior" title="Lección anterior">‹</button>
-                  <div class="screen-dots" id="screenDots" aria-label="Lecciones del capítulo"></div>
-                  <button type="button" id="nextScreen" class="icon-button" aria-label="Lección siguiente" title="Lección siguiente">›</button>
+                <div class="lesson-navigation" aria-label="Navegación entre lecciones" data-i18n-aria="lessonNav">
+                  <button type="button" id="prevScreen" class="icon-button" aria-label="Lección anterior" title="Lección anterior" data-i18n-aria="prevLesson" data-i18n-title="prevLesson">‹</button>
+                  <div class="screen-dots" id="screenDots" aria-label="Lecciones del capítulo" data-i18n-aria="lessonsInChapter"></div>
+                  <button type="button" id="nextScreen" class="icon-button" aria-label="Lección siguiente" title="Lección siguiente" data-i18n-aria="nextLesson" data-i18n-title="nextLesson">›</button>
                 </div>
                 <button type="button" id="openLab" class="primary-action">
-                  Explorar concepto <span aria-hidden="true">→</span>
+                  <span data-i18n="exploreConcept">Explorar concepto</span> <span aria-hidden="true">→</span>
                 </button>
               </div>
             </article>
@@ -273,15 +276,15 @@
         <section class="view-panel lab-workspace" data-view-panel="lab" hidden>
           <header class="lab-intro">
             <div>
-              <p class="overline">Laboratorio del capítulo</p>
+              <p class="overline" data-i18n="labOverline">Laboratorio del capítulo</p>
               <h3 id="labChapterTitle">De la pregunta a una conclusión prudente</h3>
             </div>
             <p id="labChapterDescription"></p>
           </header>
-          <section class="visual-demo" id="visualDemo" aria-label="Laboratorio visual interactivo"></section>
+          <section class="visual-demo" id="visualDemo" aria-label="Laboratorio visual interactivo" data-i18n-aria="tabLab"></section>
           <div class="lab-actions">
             <button type="button" id="openQuestions" class="primary-action">
-              Continuar a preguntas guiadas <span aria-hidden="true">→</span>
+              <span data-i18n="continueQuestions">Continuar a preguntas guiadas</span> <span aria-hidden="true">→</span>
             </button>
           </div>
         </section>
@@ -289,24 +292,24 @@
         <section class="view-panel questions-workspace" data-view-panel="questions" hidden>
           <header class="lab-intro">
             <div>
-              <p class="overline">Preguntas guiadas del capítulo</p>
-              <h3>Explica tu razonamiento antes de interpretar el trazado</h3>
+              <p class="overline" data-i18n="questionsOverline">Preguntas guiadas del capítulo</p>
+              <h3 data-i18n="questionsTitle">Explica tu razonamiento antes de interpretar el trazado</h3>
             </div>
-            <p>Usa los datos disponibles, justifica tu lectura y reconoce sus límites.</p>
+            <p data-i18n="questionsLead">Usa los datos disponibles, justifica tu lectura y reconoce sus límites.</p>
           </header>
-          <section class="challenge-lab" id="challengeLab" aria-label="Preguntas interactivas guiadas"></section>
+          <section class="challenge-lab" id="challengeLab" aria-label="Preguntas interactivas guiadas" data-i18n-aria="guidedQuestionsLabel"></section>
           <div class="lab-actions">
             <button type="button" id="openPractice" class="primary-action">
-              Aplicar en un trazado <span aria-hidden="true">→</span>
+              <span data-i18n="applyTracing">Aplicar en un trazado</span> <span aria-hidden="true">→</span>
             </button>
           </div>
         </section>
 
         <div class="view-panel practice-view" data-view-panel="practice" hidden>
-          <section class="reading-routine" aria-label="Rutina docente de lectura">
+          <section class="reading-routine" aria-label="Rutina docente de lectura" data-i18n-aria="routineLabel">
             <div>
-              <p class="overline">Modo maestro</p>
-              <h3>Rutina de lectura antes de poner etiquetas</h3>
+              <p class="overline" data-i18n="tutorMode">Modo maestro</p>
+              <h3 data-i18n="routineTitle">Rutina de lectura antes de poner etiquetas</h3>
             </div>
             <ol id="routineSteps" class="routine-steps"></ol>
             <div class="routine-focus" id="routineFocus" aria-live="polite"></div>
@@ -316,35 +319,36 @@
             <article class="trace-lab">
               <div class="trace-header">
                 <div>
-                  <p class="overline" id="practiceChapterLabel">Práctica del capítulo</p>
+                  <p class="overline" id="practiceChapterLabel" data-i18n="practiceOverline">Práctica del capítulo</p>
                   <h3 id="traceTitle">La curva no se interpreta sola</h3>
                 </div>
-                <div class="scenario-tabs" id="scenarioTabs" role="tablist" aria-label="Trazados de este capítulo"></div>
+                <div class="scenario-tabs" id="scenarioTabs" role="tablist" aria-label="Trazados de este capítulo" data-i18n-aria="scenarioTabs"></div>
               </div>
 
-              <section class="trace-challenge" id="traceChallenge" aria-label="Reto de localización sobre el trazado">
+              <section class="trace-challenge" id="traceChallenge" aria-label="Reto de localización sobre el trazado" data-i18n-aria="challengeOverline">
                 <div class="trace-challenge-copy">
-                  <p class="overline">Reto de localización</p>
-                  <strong id="traceChallengePrompt">Encuentra el evento antes de ver la guía.</strong>
-                  <p id="traceChallengeInstructions">Activa el reto y marca directamente sobre el trazado.</p>
+                  <p class="overline" data-i18n="challengeOverline">Reto de localización</p>
+                  <strong id="traceChallengePrompt" data-i18n="challengePrompt">Encuentra el evento antes de ver la guía.</strong>
+                  <p id="traceChallengeInstructions" data-i18n="challengeHelp">Activa el reto y marca directamente sobre el trazado.</p>
                 </div>
                 <div class="trace-challenge-actions">
-                  <button type="button" id="startTraceChallenge" class="secondary-action">Iniciar reto</button>
-                  <button type="button" id="noFocalEvent" class="secondary-action" hidden>No hay evento focal</button>
-                  <button type="button" id="resetTraceChallenge" class="secondary-action" hidden>Reintentar</button>
+                  <button type="button" id="startTraceChallenge" class="secondary-action" data-i18n="startChallenge">Iniciar reto</button>
+                  <button type="button" id="noFocalEvent" class="secondary-action" data-i18n="noFocalEvent" hidden>No hay evento focal</button>
+                  <button type="button" id="resetTraceChallenge" class="secondary-action" data-i18n="retryChallenge" hidden>Reintentar</button>
                 </div>
-                <div class="trace-challenge-feedback" id="traceChallengeFeedback" aria-live="polite">
+                <div class="trace-challenge-feedback" id="traceChallengeFeedback" data-i18n="challengeIdle" aria-live="polite">
                   La guía permanece visible hasta que inicies el reto.
                 </div>
               </section>
 
               <div class="trace-toolbar">
-                <label><input type="checkbox" data-layer="pves" checked /> Vesical (Pves)</label>
-                <label><input type="checkbox" data-layer="pabd" checked /> Abdominal (Pabd)</label>
-                <label><input type="checkbox" data-layer="pdet" checked /> Detrusoriana (Pdet)</label>
-                <label><input type="checkbox" data-layer="flow" checked /> Flujo</label>
-                <label id="emgLayerControl" hidden><input type="checkbox" data-layer="emg" checked /> EMG</label>
-                <label><input type="checkbox" data-layer="events" checked /> Eventos</label>
+                <label><input type="checkbox" data-layer="pves" checked /> <span data-i18n="layerPves">Vesical (Pves)</span></label>
+                <label><input type="checkbox" data-layer="pabd" checked /> <span data-i18n="layerPabd">Abdominal (Pabd)</span></label>
+                <label><input type="checkbox" data-layer="pdet" checked /> <span data-i18n="layerPdet">Detrusoriana (Pdet)</span></label>
+                <label><input type="checkbox" data-layer="flow" checked /> <span data-i18n="layerFlow">Flujo</span></label>
+                <label id="volumeLayerControl"><input type="checkbox" data-layer="volume" checked /> <span data-i18n="layerVolume">Volumen</span></label>
+                <label id="emgLayerControl" hidden><input type="checkbox" data-layer="emg" checked /> <span data-i18n="layerEmg">EMG</span></label>
+                <label><input type="checkbox" data-layer="events" checked /> <span data-i18n="layerEvents">Eventos</span></label>
               </div>
 
               <div
@@ -352,35 +356,45 @@
                 id="traceFocusControls"
                 role="group"
                 aria-label="Enfocar una señal del trazado"
+                data-i18n-aria="focusSignal"
               ></div>
 
               <div class="trace-event-card" id="traceEventCard"></div>
 
               <div class="trace-canvas">
-                <svg id="traceSvg" viewBox="0 0 1060 470" role="img" tabindex="0" aria-label="Trazado urodinámico docente sintético"></svg>
+                <p class="trace-event-caption" id="traceEventCaption"></p>
+                <div class="trace-chart">
+                  <div class="trace-y-labels" id="traceYLabels" aria-hidden="true"></div>
+                  <svg id="traceSvg" viewBox="0 0 1060 488" preserveAspectRatio="none" role="img" tabindex="0" aria-label="Trazado urodinámico docente sintético" data-i18n-aria="traceAria"></svg>
+                </div>
+                <p class="trace-phase-legend" aria-hidden="true">
+                  <span data-i18n="phaseFilling">Llenado</span>
+                  <span data-i18n="phaseDecision">Decisión / cambio</span>
+                  <span data-i18n="phaseVoiding">Vaciado</span>
+                </p>
               </div>
 
-              <div class="trace-inspection" aria-label="Inspector del trazado">
+              <div class="trace-inspection" aria-label="Inspector del trazado" data-i18n-aria="scrubLabel">
                 <label class="trace-scrubber" for="traceScrubber">
-                  <span>Recorrer trazado</span>
+                  <span data-i18n="scrubLabel">Recorrer trazado</span>
                   <input id="traceScrubber" type="range" min="0" max="100" value="12" />
                 </label>
                 <div class="trace-inspector" id="traceInspector" aria-live="polite"></div>
               </div>
 
               <details class="trace-accessibility">
-                <summary>Descripción y tabla accesible del trazado</summary>
+                <summary data-i18n="traceSummary">Descripción y tabla accesible del trazado</summary>
                 <p id="traceTextSummary"></p>
                 <div class="trace-table-wrap">
                   <table>
                     <thead>
                       <tr>
-                        <th scope="col">Tiempo</th>
+                        <th scope="col" data-i18n="colTime">Tiempo</th>
                         <th scope="col">Pves (rel.)</th>
                         <th scope="col">Pabd (rel.)</th>
                         <th scope="col">Pdet (rel.)</th>
-                        <th scope="col">Flujo (rel.)</th>
-                        <th scope="col">Evento</th>
+                        <th scope="col" data-i18n="colFlow">Flujo (rel.)</th>
+                        <th scope="col" data-i18n="colEvent">Evento</th>
                       </tr>
                     </thead>
                     <tbody id="traceDataTable"></tbody>
@@ -391,16 +405,16 @@
             </article>
 
             <article class="coach-panel">
-              <p class="overline">Tutor</p>
+              <p class="overline" data-i18n="coachOverline">Tutor</p>
               <div class="reasoning-step-badge" id="coachStep" aria-live="polite"></div>
-              <h3 id="coachQuestion">Antes de interpretar una curva, ¿qué pregunta falta?</h3>
+              <h3 id="coachQuestion" data-i18n="coachPrompt">Antes de interpretar una curva, ¿qué pregunta falta?</h3>
               <div class="answer-grid" id="answerGrid"></div>
-              <div class="coach-feedback" id="coachFeedback">Elige una respuesta. El tutor busca razonamiento, no etiquetas.</div>
+              <div class="coach-feedback" id="coachFeedback" data-i18n="coachIdle">Elige una respuesta. El tutor busca razonamiento, no etiquetas.</div>
             </article>
           </section>
           <div class="lab-actions practice-actions">
             <button type="button" id="continueChapter" class="primary-action">
-              Continuar al capítulo siguiente <span aria-hidden="true">→</span>
+              <span data-i18n="continueChapter">Continuar al capítulo siguiente</span> <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>
@@ -408,39 +422,43 @@
         <section class="view-panel assessment-workspace" id="assessmentView" data-view-panel="assessment" hidden>
           <header class="assessment-intro">
             <div>
-              <p class="overline">Centro de dominio</p>
-              <h3>Demostrar razonamiento, no solo completar pantallas</h3>
+              <p class="overline" data-i18n="assessmentKicker">Centro de dominio</p>
+              <h3 data-i18n="assessmentHeading">Demostrar razonamiento, no solo completar pantallas</h3>
             </div>
-            <p>Pretest, postest, caso final y constructor de informe utilizan la misma matriz de ocho competencias.</p>
+            <p data-i18n="assessmentLead">Pretest, postest, caso final y constructor de informe utilizan la misma matriz de ocho competencias.</p>
           </header>
 
-          <section class="mastery-overview" aria-label="Dominio por competencia">
+          <section class="mastery-overview" aria-label="Dominio por competencia" data-i18n-aria="masteryByCompetency">
             <div class="mastery-summary" id="masterySummary"></div>
             <div class="competency-grid" id="competencyGrid"></div>
           </section>
 
-          <nav class="assessment-tabs" aria-label="Secciones de evaluación">
-            <button type="button" data-assessment-section="overview">Resumen</button>
-            <button type="button" data-assessment-section="pretest">Pretest</button>
-            <button type="button" data-assessment-section="posttest">Postest</button>
-            <button type="button" data-assessment-section="capstone">Caso final</button>
-            <button type="button" data-assessment-section="report">Informe razonado</button>
-            <button type="button" data-assessment-section="governance">Gobernanza</button>
-            <button type="button" data-assessment-section="instructor">Modo docente</button>
+          <nav class="assessment-tabs" aria-label="Secciones de evaluación" data-i18n-aria="assessmentSections">
+            <button type="button" data-assessment-section="overview" data-i18n="tabOverview">Resumen</button>
+            <button type="button" data-assessment-section="pretest" data-i18n="tabPretest">Pretest</button>
+            <button type="button" data-assessment-section="posttest" data-i18n="tabPosttest">Postest</button>
+            <button type="button" data-assessment-section="capstone" data-i18n="tabCapstone">Caso final</button>
+            <button type="button" data-assessment-section="report" data-i18n="tabReport">Informe razonado</button>
+            <button type="button" data-assessment-section="instructor" data-i18n="tabInstructor">Modo docente</button>
           </nav>
 
           <section class="assessment-content" id="assessmentContent" aria-live="polite"></section>
         </section>
       </main>
     </div>
+    <footer class="site-footer">
+      <p data-i18n="footer">© 2026 Dr. Javier Muñoz. Todos los derechos reservados. Material educativo, no constituye indicación clínica.</p>
+    </footer>
 
-    <script src="course-content.js?v=20260815-pilot-flow-v1"></script>
-    <script src="practice-data.js?v=20260815-pilot-flow-v1"></script>
-    <script src="lab-data.js?v=20260815-pilot-flow-v1"></script>
-    <script src="challenge-data.js?v=20260815-pilot-flow-v1"></script>
-    <script src="competency-model.js?v=20260815-pilot-flow-v1"></script>
-    <script src="assessment-engine.js?v=20260815-pilot-flow-v1"></script>
-    <script src="assessment-ui.js?v=20260928-learner-ui-hotfix"></script>
-    <script src="app.js?v=20260928-learner-ui-hotfix"></script>
+    <script src="i18n.js?v=20261221-locale-v1"></script>
+    <script src="ui-static.js?v=20261221-locale-v1"></script>
+    <script src="locale-loader.js?v=20261221-locale-v1"></script>
+    <script>
+      window.UroDynamicSelectLocale();
+      window.UroDynamicApplyStaticCopy();
+    </script>
+    <script src="assessment-engine.js?v=20261221-locale-v1"></script>
+    <script src="assessment-ui.js?v=20261221-locale-v1"></script>
+    <script src="app.js?v=20261221-locale-v1"></script>
   </body>
 </html>

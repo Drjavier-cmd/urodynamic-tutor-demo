@@ -1329,6 +1329,8 @@ const scenarios = {
   storageOversensitivity: {
     title: "Sensaciones tempranas con Pdet estable",
     eventLabel: "urgencia precoz sin cambio de Pdet",
+    sensationReport: "Aquí la paciente refiere urgencia",
+    traceChallenge: false,
     event: {
       type: "storage",
       title: "El paciente siente antes de que la presión cambie",

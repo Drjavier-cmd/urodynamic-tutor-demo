@@ -1,38 +1,21 @@
 # UroDynaMic Tutor
 
-Curso interactivo completo de razonamiento urodinamico, disponible temporalmente
-con acceso publico libre.
+Sitio público del curso interactivo de razonamiento urodinámico y del portafolio clínico y docente.
 
-## Abrir El Curso
+## Abrir
 
-https://drjavier-cmd.github.io/urodynamic-tutor-demo/
+- Curso: https://drjavier-cmd.github.io/urodynamic-tutor-demo/
+- Curso en inglés: https://drjavier-cmd.github.io/urodynamic-tutor-demo/?lang=en
+- Portafolio: https://drjavier-cmd.github.io/urodynamic-tutor-demo/portafolio/
 
-## Revision Actual
+Los códigos QR impresos de Tutor, Fantoma y Neo siguen apuntando a estas mismas rutas. Conservar las anclas `#fantoma`, `#tutor`, `#tens` y `#neo` del portafolio.
 
-La revision `20260815-foundation-traces-v1` incorpora:
+## Contenido publicado
 
-- diez capitulos con lecciones, laboratorios, practica y evaluacion;
-- fisiologia normal antes de curvas, formulas y patologia;
-- trazados sinteticos de almacenamiento, vaciado y acomodacion visibles en la practica del capitulo 2;
-- cuatro trazados sinteticos visibles en la practica del capitulo 1, manteniendo preguntas centradas en relato, utilidad y limite;
-- dominio por ocho competencias;
-- pretest y postest estructurados;
-- caso final sintetico con revision humana;
-- constructor educativo de informe razonado;
-- retroalimentacion adaptativa;
-- 47 casos sinteticos con dificultad progresiva;
-- gobernanza cientifica visible;
-- modo docente y exportacion individual anonima;
-- descripcion, patrones de linea y tabla equivalente para los trazados.
+La raíz contiene el curso público: diez capítulos, lecciones, laboratorios, práctica, evaluación y caso interactivo. El idioma activo carga solo su propio paquete de contenido. El progreso queda en el navegador.
 
-Material exclusivamente educativo. No debe utilizarse para diagnostico, informes
-clinicos ni decisiones terapeuticas. El constructor de informe genera solo un
-borrador docente que requiere revision humana.
+`portafolio/` conserva las fichas, los PDF y los QR. Las carpetas `revision-tens-7-dias/` y `revision-comite-acreditacion-urodinamia/` son copias temporales de revisión y no forman parte del curso.
 
-El curso se encuentra en fase de piloto docente. La validacion tecnica interna
-esta completada, pero la revision cientifica externa y la prueba de usabilidad
-institucional continuan en curso. No equivale a aprobacion institucional,
-certificacion de competencia clinica ni herramienta diagnostica.
+Este repositorio no publica documentos internos, el manifiesto ni la página de visión clínica.
 
-Este repositorio contiene los archivos estaticos necesarios para el acceso
-publico. El proyecto de desarrollo principal permanece privado.
+Material educativo. No constituye indicación clínica.

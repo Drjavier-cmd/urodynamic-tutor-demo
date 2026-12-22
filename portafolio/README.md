@@ -10,7 +10,7 @@ Material público solicitado por Javier el 15 de octubre de 2026 para presentaci
 
 ## Uso comercial
 
-Utilizar las cuatro fichas como descripción del estado de cada propuesta. No se establecen precios, licencias, compromisos, validación clínica ni aprobación institucional. La versión publicada de Tutor puede diferir de la fuente local.
+Utilizar las cuatro fichas como descripción del estado de cada propuesta. No se establecen precios, licencias, compromisos, validación clínica ni aprobación institucional. El curso publicado en la raíz de este sitio es la versión pública de Tutor.
 
 Los QR de Tutor y TENS abren las aplicaciones publicadas. Los de Fantoma y Neo abren fichas de este muestrario. Fantoma no tiene aquí un motor de conversación remoto; Neo se presenta solo como concepto por indicación del autor.
 
